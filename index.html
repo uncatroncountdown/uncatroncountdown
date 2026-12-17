@@ -135,7 +135,6 @@
       image-rendering: pixelated;
       pointer-events: auto;
       cursor: pointer;
-      transform-style: preserve-3d;
     }
 
     .egg-badge.visible {
@@ -157,13 +156,13 @@
 
     @keyframes eggFlip {
       0% {
-        transform: perspective(220px) translateY(0) rotateX(0deg);
+        transform: translateY(0) rotate(0deg);
       }
       45% {
-        transform: perspective(220px) translateY(-28px) rotateX(-180deg);
+        transform: translateY(-28px) rotate(-180deg);
       }
       100% {
-        transform: perspective(220px) translateY(0) rotateX(-360deg);
+        transform: translateY(0) rotate(-360deg);
       }
     }
 
