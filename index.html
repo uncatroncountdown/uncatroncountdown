@@ -146,6 +146,15 @@
       animation: eggFlip 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    .egg-badge.fallen {
+      position: fixed;
+      top: auto;
+      bottom: 8px;
+      right: 18px;
+      z-index: 9000;
+      animation: eggDrop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
     @keyframes eggFlip {
       0% {
         transform: perspective(240px) rotateY(0deg) translateY(0);
@@ -155,6 +164,24 @@
       }
       100% {
         transform: perspective(240px) rotateY(360deg) translateY(0);
+      }
+    }
+
+    @keyframes eggDrop {
+      0% {
+        transform: translateY(-75vh) rotate(0deg);
+      }
+      65% {
+        transform: translateY(0) rotate(22deg);
+      }
+      80% {
+        transform: translateY(-28px) rotate(-14deg);
+      }
+      92% {
+        transform: translateY(0) rotate(6deg);
+      }
+      100% {
+        transform: translateY(0) rotate(0deg);
       }
     }
 
@@ -169,6 +196,30 @@
       flex-wrap: wrap;
       width: 100%;
       transition: border-color 0.25s ease;
+    }
+
+    .dog-mode-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      width: 100%;
+      padding: 0.25rem 0;
+    }
+
+    .dog-mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .dog-img {
+      width: 64px;
+      height: auto;
+      object-fit: contain;
     }
 
     .time-unit {
@@ -458,18 +509,33 @@
   </div>
 
   <script>
+    // Tab Title Prank
+    const DEFAULT_TITLE = "Uncatron Countdown";
+    const AWAY_TITLE = "Hey! Come back! Theres something crazy going on!";
+    document.addEventListener("visibilitychange", () => {
+      document.title = document.hidden ? AWAY_TITLE : DEFAULT_TITLE;
+    });
+
     // Target: January 3, 2031 at 12:00 AM local time
     // Tip: To lock it to EST regardless of viewer location, use: "2031-01-03T00:00:00-05:00"
     const targetDateObj = new Date("2031-01-03T00:00:00");
     const targetTime = targetDateObj.getTime();
 
+    // 1% chance on load to replace timer units with dog years & asset10.png
+    const isDogYearsMode = Math.random() < 0.01;
+    const timerBox = document.getElementById("timer");
+    const toggleBtn = document.getElementById("toggle-ym");
+
     let showYearsMonths = false;
 
-    const toggleBtn = document.getElementById("toggle-ym");
     const yearsUnit = document.getElementById("years-unit");
     const yearsColon = document.getElementById("years-colon");
     const monthsUnit = document.getElementById("months-unit");
     const monthsColon = document.getElementById("months-colon");
+
+    if (isDogYearsMode) {
+      toggleBtn.classList.add("hidden");
+    }
 
     toggleBtn.addEventListener("click", () => {
       showYearsMonths = !showYearsMonths;
@@ -496,19 +562,35 @@
     let unlockExitTimer = null;
     let canExitSecret = false;
 
+    // Resets on refresh
+    let eggTapCount = 0;
+    let eggHasFallen = false;
+
     let hasEncounteredEgg = localStorage.getItem(EGG_STORAGE_KEY) === "true";
     if (hasEncounteredEgg) {
       eggBadge.classList.add("visible");
     }
 
     eggBadge.addEventListener("click", () => {
+      if (eggHasFallen) return;
+      eggTapCount++;
+
+      if (eggTapCount >= 50) {
+        eggHasFallen = true;
+        eggBadge.classList.remove("flipping");
+        eggBadge.classList.add("fallen");
+        return;
+      }
+
       eggBadge.classList.remove("flipping");
       void eggBadge.offsetWidth;
       eggBadge.classList.add("flipping");
     });
 
-    eggBadge.addEventListener("animationend", () => {
-      eggBadge.classList.remove("flipping");
+    eggBadge.addEventListener("animationend", (e) => {
+      if (e.animationName === "eggFlip") {
+        eggBadge.classList.remove("flipping");
+      }
     });
 
     if (savedTheme === "dark") {
@@ -610,9 +692,23 @@
       const diff = targetTime - nowDate.getTime();
 
       if (diff <= 0) {
-        document.getElementById("timer").innerHTML =
-          '<div class="finished">Time\'s up!</div>';
+        timerBox.innerHTML = '<div class="finished">Time\'s up!</div>';
         toggleBtn.classList.add("hidden");
+        return;
+      }
+
+      if (isDogYearsMode) {
+        const dogYears = (diff / (1000 * 60 * 60 * 24 * 365.25)) * 7;
+        timerBox.innerHTML = `
+          <div class="dog-mode-display">
+            <div class="dog-mode-row">
+              <img class="dog-img" src="./asset10.png" alt="dog" />
+              <span class="num">${dogYears.toFixed(2)}</span>
+              <img class="dog-img" src="./asset10.png" alt="dog" />
+            </div>
+            <span class="unit-label">Dog Years</span>
+          </div>
+        `;
         return;
       }
 
@@ -652,6 +748,12 @@
     // Live Status Check (using public DecAPI endpoint)
     const statusLink = document.getElementById("live-status");
     const statusText = document.getElementById("live-status-text");
+    const offlineMessages = [
+      "Offline — Probably not making AI videos yet",
+      "Offline — Touched grass (allegedly)",
+      "Offline — Counting down with the rest of us",
+      "unc is stinky"
+    ];
 
     async function checkLiveStatus() {
       try {
@@ -663,7 +765,8 @@
           statusText.textContent = `LIVE NOW (${text}) — Watch Stream →`;
         } else {
           statusLink.classList.remove("is-live");
-          statusText.textContent = "Offline — Visit twitch.tv/uncatron";
+          statusText.textContent =
+            offlineMessages[Math.floor(Math.random() * offlineMessages.length)];
         }
       } catch (err) {
         statusLink.classList.remove("is-live");
