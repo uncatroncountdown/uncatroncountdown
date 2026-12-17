@@ -435,7 +435,7 @@
 
   <!-- Secret Overlay -->
   <div class="secret-overlay" id="secret-overlay" aria-hidden="true">
-    <img id="secret-tree" class="secret-tree" src="./asset1.gif" alt="" />
+    <img id="secret-tree" class="secret-tree" src="./asset1.GIF" alt="" />
     <audio id="secret-audio" src="./asset6.mp3" preload="auto"></audio>
   </div>
 
@@ -496,6 +496,7 @@
       secretTree.classList.remove("visible");
       secretAudio.pause();
       secretAudio.currentTime = 0;
+      secretAudio.load();
 
       hasEncounteredEgg = true;
       localStorage.setItem(EGG_STORAGE_KEY, "true");
