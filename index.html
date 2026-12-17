@@ -4,8 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Uncatron Countdown</title>
-  <link rel="stylesheet" href="https://cdn.clarkhacks.com/OpenDyslexic/v3/OpenDyslexic.css" />
   <style>
+    @font-face {
+      font-family: "OpenDyslexic";
+      src: url("./OpenDyslexic-Regular.otf");
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: "OpenDyslexic";
+      src: url("./OpenDyslexic-Bold.otf");
+      font-weight: 700;
+      font-style: normal;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -15,7 +28,7 @@
     body {
       background-color: #ffffff;
       color: #111111;
-      font-family: "OpenDyslexic", "Open-Dyslexic", sans-serif;
+      font-family: "OpenDyslexic", sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
