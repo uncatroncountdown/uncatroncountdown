@@ -127,17 +127,35 @@
     .egg-badge {
       display: none;
       position: absolute;
-      top: -22px;
-      right: 16px;
-      width: 44px;
+      bottom: calc(100% + 6px);
+      right: 18px;
+      width: 26px;
       height: auto;
       z-index: 5;
       image-rendering: pixelated;
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: pointer;
+      transform-style: preserve-3d;
     }
 
     .egg-badge.visible {
       display: block;
+    }
+
+    .egg-badge.flipping {
+      animation: eggFlip 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes eggFlip {
+      0% {
+        transform: perspective(240px) rotateY(0deg) translateY(0);
+      }
+      50% {
+        transform: perspective(240px) rotateY(180deg) translateY(-6px);
+      }
+      100% {
+        transform: perspective(240px) rotateY(360deg) translateY(0);
+      }
     }
 
     .timer-box {
@@ -482,6 +500,16 @@
     if (hasEncounteredEgg) {
       eggBadge.classList.add("visible");
     }
+
+    eggBadge.addEventListener("click", () => {
+      eggBadge.classList.remove("flipping");
+      void eggBadge.offsetWidth;
+      eggBadge.classList.add("flipping");
+    });
+
+    eggBadge.addEventListener("animationend", () => {
+      eggBadge.classList.remove("flipping");
+    });
 
     if (savedTheme === "dark") {
       document.body.classList.add("dark-mode");
