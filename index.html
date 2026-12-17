@@ -54,6 +54,17 @@
       margin-bottom: 0.1rem;
     }
 
+    .subtitle-top a {
+      color: #111111;
+      text-decoration: none;
+      transition: opacity 0.2s ease, text-decoration 0.2s ease;
+    }
+
+    .subtitle-top a:hover {
+      text-decoration: underline;
+      opacity: 0.7;
+    }
+
     .main-title {
       font-size: clamp(2.6rem, 8vw, 5.5rem);
       font-weight: 700;
@@ -64,8 +75,8 @@
 
     .timer-section {
       width: 100%;
-      max-width: 780px;
-      margin-bottom: 3rem;
+      max-width: 860px;
+      margin-bottom: 2.5rem;
     }
 
     .timer-label {
@@ -85,7 +96,7 @@
       gap: clamp(0.25rem, 1.5vw, 0.75rem);
       flex-wrap: wrap;
       width: 100%;
-      max-width: 700px;
+      max-width: 820px;
     }
 
     .time-unit {
@@ -96,7 +107,7 @@
     }
 
     .num {
-      font-size: clamp(2rem, 6vw, 3.75rem);
+      font-size: clamp(2rem, 5.5vw, 3.5rem);
       font-weight: 400;
       font-variant-numeric: tabular-nums;
       line-height: 1.1;
@@ -111,10 +122,32 @@
     }
 
     .colon {
-      font-size: clamp(2rem, 6vw, 3.5rem);
+      font-size: clamp(2rem, 5.5vw, 3.25rem);
       font-weight: 400;
       line-height: 1;
       padding-bottom: 1.2rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .toggle-btn {
+      margin-top: 1rem;
+      background-color: #ffffff;
+      color: #111111;
+      border: 2px solid #111111;
+      border-radius: 8px;
+      padding: 0.45rem 1rem;
+      font-family: "OpenDyslexic", sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .toggle-btn:hover {
+      background-color: #111111;
+      color: #ffffff;
     }
 
     .quote {
@@ -123,6 +156,23 @@
       line-height: 1.65;
       font-weight: 400;
       color: #1a1a1a;
+      margin-bottom: 2.5rem;
+    }
+
+    .clip-wrapper {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 16 / 9;
+      border: 3px solid #111111;
+      border-radius: 14px;
+      overflow: hidden;
+      background-color: #000000;
+    }
+
+    .clip-wrapper iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
     }
 
     .finished {
@@ -143,7 +193,9 @@
 </head>
 <body>
   <header class="header">
-    <div class="subtitle-top">uncatron</div>
+    <div class="subtitle-top">
+      <a href="https://www.twitch.tv/uncatron" target="_blank" rel="noopener noreferrer">uncatron</a>
+    </div>
     <h1 class="main-title">COUNTDOWN</h1>
   </header>
 
@@ -153,25 +205,46 @@
     </div>
 
     <div class="timer-box" id="timer">
+      <div class="time-unit hidden" id="years-unit">
+        <span class="num" id="years">00</span>
+        <span class="unit-label">Years</span>
+      </div>
+      <span class="colon hidden" id="years-colon">:</span>
+
+      <div class="time-unit hidden" id="months-unit">
+        <span class="num" id="months">00</span>
+        <span class="unit-label">Months</span>
+      </div>
+      <span class="colon hidden" id="months-colon">:</span>
+
       <div class="time-unit">
         <span class="num" id="days">00</span>
         <span class="unit-label">Days</span>
       </div>
       <span class="colon">:</span>
+
       <div class="time-unit">
         <span class="num" id="hours">00</span>
         <span class="unit-label">Hours</span>
       </div>
       <span class="colon">:</span>
+
       <div class="time-unit">
         <span class="num" id="minutes">00</span>
         <span class="unit-label">Minutes</span>
       </div>
       <span class="colon">:</span>
+
       <div class="time-unit">
         <span class="num" id="seconds">00</span>
         <span class="unit-label">Seconds</span>
       </div>
+    </div>
+
+    <div>
+      <button class="toggle-btn" id="toggle-ym" type="button">
+        Show Years &amp; Months
+      </button>
     </div>
   </main>
 
@@ -179,34 +252,121 @@
     "if I get 5 years into streaming and I still cant call this a job, the streams will only consist of me making AI videos of me becoming a successful streamer. That will be every stream ever." - Uncatron
   </p>
 
+  <div class="clip-wrapper" id="clip-container">
+    <iframe
+      id="twitch-clip"
+      allowfullscreen
+      allow="autoplay; fullscreen"
+      scrolling="no">
+    </iframe>
+  </div>
+
   <script>
     // Target: January 3, 2031 at 12:00 AM local time
     // Tip: To lock it to EST regardless of viewer location, use: "2031-01-03T00:00:00-05:00"
-    const targetDate = new Date("2031-01-03T00:00:00").getTime();
+    const targetDateObj = new Date("2031-01-03T00:00:00");
+    const targetTime = targetDateObj.getTime();
+
+    let showYearsMonths = false;
+
+    const toggleBtn = document.getElementById("toggle-ym");
+    const yearsUnit = document.getElementById("years-unit");
+    const yearsColon = document.getElementById("years-colon");
+    const monthsUnit = document.getElementById("months-unit");
+    const monthsColon = document.getElementById("months-colon");
+
+    toggleBtn.addEventListener("click", () => {
+      showYearsMonths = !showYearsMonths;
+      yearsUnit.classList.toggle("hidden", !showYearsMonths);
+      yearsColon.classList.toggle("hidden", !showYearsMonths);
+      monthsUnit.classList.toggle("hidden", !showYearsMonths);
+      monthsColon.classList.toggle("hidden", !showYearsMonths);
+      toggleBtn.textContent = showYearsMonths
+        ? "Hide Years & Months"
+        : "Show Years & Months";
+      updateCountdown();
+    });
+
+    function getCalendarDiff(nowDate, endDate) {
+      let years = endDate.getFullYear() - nowDate.getFullYear();
+      let months = endDate.getMonth() - nowDate.getMonth();
+      let days = endDate.getDate() - nowDate.getDate();
+      let hours = endDate.getHours() - nowDate.getHours();
+      let minutes = endDate.getMinutes() - nowDate.getMinutes();
+      let seconds = endDate.getSeconds() - nowDate.getSeconds();
+
+      if (seconds < 0) {
+        seconds += 60;
+        minutes--;
+      }
+      if (minutes < 0) {
+        minutes += 60;
+        hours--;
+      }
+      if (hours < 0) {
+        hours += 24;
+        days--;
+      }
+      if (days < 0) {
+        const prevMonthDays = new Date(
+          endDate.getFullYear(),
+          endDate.getMonth(),
+          0
+        ).getDate();
+        days += prevMonthDays;
+        months--;
+      }
+      if (months < 0) {
+        months += 12;
+        years--;
+      }
+
+      return { years, months, days, hours, minutes, seconds };
+    }
 
     function updateCountdown() {
-      const now = new Date().getTime();
-      const diff = targetDate - now;
+      const nowDate = new Date();
+      const diff = targetTime - nowDate.getTime();
 
       if (diff <= 0) {
         document.getElementById("timer").innerHTML =
           '<div class="finished">Time\'s up!</div>';
+        toggleBtn.classList.add("hidden");
         return;
       }
 
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const minutes = Math.floor((diff / (1000 * 60)) % 60);
-      const seconds = Math.floor((diff / 1000) % 60);
+      if (showYearsMonths) {
+        const { years, months, days, hours, minutes, seconds } =
+          getCalendarDiff(nowDate, targetDateObj);
 
-      document.getElementById("days").textContent = String(days).padStart(2, "0");
-      document.getElementById("hours").textContent = String(hours).padStart(2, "0");
-      document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
-      document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
+        document.getElementById("years").textContent = String(years).padStart(2, "0");
+        document.getElementById("months").textContent = String(months).padStart(2, "0");
+        document.getElementById("days").textContent = String(days).padStart(2, "0");
+        document.getElementById("hours").textContent = String(hours).padStart(2, "0");
+        document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
+        document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
+      } else {
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        document.getElementById("days").textContent = String(days).padStart(2, "0");
+        document.getElementById("hours").textContent = String(hours).padStart(2, "0");
+        document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
+        document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
+      }
     }
 
     updateCountdown();
     setInterval(updateCountdown, 1000);
+
+    // Twitch Clip Autoplay Setup
+    const CLIP_SLUG = "BlitheSlickGoatFutureMan-BZEOCrolyyDlERM-";
+    const parentHost = window.location.hostname || "localhost";
+    const clipFrame = document.getElementById("twitch-clip");
+
+    clipFrame.src = `https://clips.twitch.tv/embed?clip=${encodeURIComponent(CLIP_SLUG)}&parent=${encodeURIComponent(parentHost)}&autoplay=true&muted=true`;
   </script>
 </body>
 </html>
