@@ -522,8 +522,8 @@
     const targetDateObj = new Date("2031-01-03T00:00:00");
     const targetTime = targetDateObj.getTime();
 
-    // 1% chance on load to replace timer units with dog years & asset10.png
-    const isDogYearsMode = Math.random() < 0.01;
+    // 10% chance on load to replace timer units with dog years & asset10.png
+    const isDogYearsMode = Math.random() < 0.1;
     const timerBox = document.getElementById("timer");
     const toggleBtn = document.getElementById("toggle-ym");
 
