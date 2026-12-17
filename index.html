@@ -142,7 +142,7 @@
     }
 
     .egg-badge.flipping {
-      animation: eggFlip 0.42s cubic-bezier(0.25, 0.8, 0.25, 1);
+      animation: eggFlip 0.45s linear;
     }
 
     .egg-badge.fallen {
@@ -157,9 +157,11 @@
     @keyframes eggFlip {
       0% {
         transform: translateY(0) rotate(0deg);
+        animation-timing-function: ease-out;
       }
-      45% {
-        transform: translateY(-28px) rotate(-180deg);
+      50% {
+        transform: translateY(-24px) rotate(-180deg);
+        animation-timing-function: ease-in;
       }
       100% {
         transform: translateY(0) rotate(-360deg);
@@ -701,9 +703,9 @@
         timerBox.innerHTML = `
           <div class="dog-mode-display">
             <div class="dog-mode-row">
-              <img class="dog-img" src="./asset10.PNG" alt="dog" />
+              <img class="dog-img" src="./asset10.png" alt="dog" />
               <span class="num">${dogYears.toFixed(2)}</span>
-              <img class="dog-img" src="./asset10.PNG" alt="dog" />
+              <img class="dog-img" src="./asset10.png" alt="dog" />
             </div>
             <span class="unit-label">Dog Years</span>
           </div>
