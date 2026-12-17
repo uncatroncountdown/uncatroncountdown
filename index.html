@@ -154,6 +154,19 @@
       animation: eggDrop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
 
+    .egg-badge.solo-center {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      right: auto;
+      bottom: auto;
+      width: 72px;
+      height: auto;
+      transform: translate(-50%, -50%) rotate(0deg);
+      animation: none;
+      z-index: 10001;
+    }
+
     @keyframes eggFlip {
       0% {
         transform: translateY(0) rotate(0deg);
@@ -184,6 +197,18 @@
       100% {
         transform: translateY(0) rotate(90deg);
       }
+    }
+
+    .egg-blackout {
+      position: fixed;
+      inset: 0;
+      background-color: #000000;
+      z-index: 10000;
+      display: none;
+    }
+
+    .egg-blackout.active {
+      display: block;
     }
 
     .timer-box {
@@ -221,6 +246,38 @@
       width: 64px;
       height: auto;
       object-fit: contain;
+      transform-origin: center bottom;
+      animation: dogDance 1.6s ease-in-out infinite;
+    }
+
+    @keyframes dogDance {
+      0% {
+        transform: scaleX(1) scaleY(1);
+      }
+      12% {
+        transform: scaleX(1.14) scaleY(0.76);
+      }
+      24% {
+        transform: scaleX(0.94) scaleY(1.12);
+      }
+      36% {
+        transform: scaleX(1) scaleY(1);
+      }
+      48% {
+        transform: scaleX(-1) scaleY(1);
+      }
+      60% {
+        transform: scaleX(-1.14) scaleY(0.76);
+      }
+      72% {
+        transform: scaleX(-0.94) scaleY(1.12);
+      }
+      84% {
+        transform: scaleX(-1) scaleY(1);
+      }
+      100% {
+        transform: scaleX(1) scaleY(1);
+      }
     }
 
     .time-unit {
@@ -419,7 +476,7 @@
 <body>
   <header class="header">
     <div class="subtitle-top">
-      <a href="https://www.twitch.tv/uncatron" target="_blank" rel="noopener noreferrer">uncatron</a>
+      <a id="top-creator-link" href="https://www.twitch.tv/uncatron" target="_blank" rel="noopener noreferrer">uncatron</a>
     </div>
     <h1 class="main-title">COUNTDOWN</h1>
   </header>
@@ -503,6 +560,9 @@
     <span id="live-status-text">Checking if uncatron is live...</span>
   </a>
 
+  <!-- Egg Blackout Layer -->
+  <div class="egg-blackout" id="egg-blackout" aria-hidden="true"></div>
+
   <!-- Secret Overlay -->
   <div class="secret-overlay" id="secret-overlay" aria-hidden="true">
     <img id="secret-tree" class="secret-tree" src="./asset1.GIF" alt="" />
@@ -510,11 +570,42 @@
   </div>
 
   <script>
+    // Top link 2% roll every 10 seconds
+    const topCreatorLink = document.getElementById("top-creator-link");
+    const altCreatorNames = [
+      "bumatron",
+      "dumbatron",
+      "yelmet was hereatron",
+      "aauuggghhh",
+      "suckatron",
+      "daddytron"
+    ];
+
+    setInterval(() => {
+      if (Math.random() < 0.02) {
+        topCreatorLink.textContent =
+          altCreatorNames[Math.floor(Math.random() * altCreatorNames.length)];
+      } else {
+        topCreatorLink.textContent = "uncatron";
+      }
+    }, 10000);
+
     // Tab Title Prank
     const DEFAULT_TITLE = "Uncatron Countdown";
-    const AWAY_TITLE = "Hey! Come back! Theres something crazy going on!";
+    const AWAY_TITLES = [
+      "Hey! Come back! Theres something crazy going on!",
+      "So you're leaving just like that? Hmph!",
+      "WAIT!!",
+      "COME BACK OR I'LL"
+    ];
+
     document.addEventListener("visibilitychange", () => {
-      document.title = document.hidden ? AWAY_TITLE : DEFAULT_TITLE;
+      if (document.hidden) {
+        document.title =
+          AWAY_TITLES[Math.floor(Math.random() * AWAY_TITLES.length)];
+      } else {
+        document.title = DEFAULT_TITLE;
+      }
     });
 
     // Target: January 3, 2031 at 12:00 AM local time
@@ -522,12 +613,13 @@
     const targetDateObj = new Date("2031-01-03T00:00:00");
     const targetTime = targetDateObj.getTime();
 
-    // 10% chance on load to replace timer units with dog years & asset10.png
+    // 10% chance on load to replace timer units with dog years & asset10.PNG
     const isDogYearsMode = Math.random() < 0.1;
     const timerBox = document.getElementById("timer");
     const toggleBtn = document.getElementById("toggle-ym");
 
     let showYearsMonths = false;
+    let dogYearsNumEl = null;
 
     const yearsUnit = document.getElementById("years-unit");
     const yearsColon = document.getElementById("years-colon");
@@ -536,6 +628,17 @@
 
     if (isDogYearsMode) {
       toggleBtn.classList.add("hidden");
+      timerBox.innerHTML = `
+        <div class="dog-mode-display">
+          <div class="dog-mode-row">
+            <img class="dog-img" src="./asset10.PNG" alt="dog" />
+            <span class="num" id="dog-years-num">0.00</span>
+            <img class="dog-img" src="./asset10.PNG" alt="dog" />
+          </div>
+          <span class="unit-label">Dog Years</span>
+        </div>
+      `;
+      dogYearsNumEl = document.getElementById("dog-years-num");
     }
 
     toggleBtn.addEventListener("click", () => {
@@ -552,9 +655,11 @@
 
     // Light / Dark Mode Toggle + One-Time 0.5% Secret Egg
     const EGG_STORAGE_KEY = "uncatron_egg_encountered";
+    const EGG_RESTORE_KEY = "uncatron_egg_restored";
     const themeBtn = document.getElementById("toggle-theme");
     const savedTheme = localStorage.getItem("theme");
     const eggBadge = document.getElementById("egg-badge");
+    const eggBlackout = document.getElementById("egg-blackout");
 
     const secretOverlay = document.getElementById("secret-overlay");
     const secretTree = document.getElementById("secret-tree");
@@ -566,6 +671,13 @@
     // Resets on refresh
     let eggTapCount = 0;
     let eggHasFallen = false;
+    let postFallTaps = 0;
+    let soloEggActive = false;
+
+    if (localStorage.getItem(EGG_RESTORE_KEY) === "true") {
+      localStorage.removeItem(EGG_RESTORE_KEY);
+      localStorage.removeItem(EGG_STORAGE_KEY);
+    }
 
     let hasEncounteredEgg = localStorage.getItem(EGG_STORAGE_KEY) === "true";
     if (hasEncounteredEgg) {
@@ -573,11 +685,37 @@
     }
 
     eggBadge.addEventListener("click", () => {
-      if (eggHasFallen) return;
+      if (soloEggActive) {
+        postFallTaps++;
+        if (postFallTaps >= 20) {
+          localStorage.setItem(EGG_RESTORE_KEY, "true");
+        }
+        eggBadge.classList.remove("flipping");
+        void eggBadge.offsetWidth;
+        eggBadge.classList.add("flipping");
+        return;
+      }
+
+      if (eggHasFallen) {
+        postFallTaps++;
+        if (postFallTaps >= 10) {
+          soloEggActive = true;
+          eggBadge.classList.remove("flipping");
+          eggBadge.classList.add("solo-center");
+          eggBlackout.classList.add("active");
+        } else {
+          eggBadge.classList.remove("flipping");
+          void eggBadge.offsetWidth;
+          eggBadge.classList.add("flipping");
+        }
+        return;
+      }
+
       eggTapCount++;
 
       if (eggTapCount >= 50) {
         eggHasFallen = true;
+        postFallTaps = 0;
         eggBadge.classList.remove("flipping");
         eggBadge.classList.add("fallen");
         return;
@@ -700,16 +838,9 @@
 
       if (isDogYearsMode) {
         const dogYears = (diff / (1000 * 60 * 60 * 24 * 365.25)) * 7;
-        timerBox.innerHTML = `
-          <div class="dog-mode-display">
-            <div class="dog-mode-row">
-              <img class="dog-img" src="./asset10.PNG" alt="dog" />
-              <span class="num">${dogYears.toFixed(2)}</span>
-              <img class="dog-img" src="./asset10.PNG" alt="dog" />
-            </div>
-            <span class="unit-label">Dog Years</span>
-          </div>
-        `;
+        if (dogYearsNumEl) {
+          dogYearsNumEl.textContent = dogYears.toFixed(2);
+        }
         return;
       }
 
