@@ -1293,9 +1293,9 @@
       prevBoostHeld = false;
     }
 
-    function triggerScore100Event() {
-      if (100 > dino.highScore) {
-        dino.highScore = 100;
+    function triggerScore1000Event() {
+      if (1000 > dino.highScore) {
+        dino.highScore = 1000;
         localStorage.setItem("uncatron_dog_dino_hi", String(dino.highScore));
       }
       startClimbGame();
@@ -1545,8 +1545,8 @@
 
       dino.speed = Math.min(760, 380 + dino.score * 0.14);
       dino.score += dt * (dino.speed / 38);
-      if (Math.floor(dino.score) >= 100) {
-        dino.score = 100;
+      if (Math.floor(dino.score) >= 1000) {
+        dino.score = 1000;
         triggerScore1000Event();
         return;
       }
@@ -1992,4 +1992,90 @@
       for (const t of climb.boostTrail) {
         const tx = boardX + t.col * TILE_SIZE;
         const ty = boardY + t.row * TILE_SIZE;
-        if (
+        if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+          gameCtx.save();
+          gameCtx.globalAlpha = Math.max(0, t.alpha);
+          gameCtx.drawImage(activeSprite, tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          gameCtx.restore();
+        }
+      }
+
+      // Blue mimic dog
+      if (climb.mimicActive) {
+        const mx = boardX + climb.mimicCol * TILE_SIZE;
+        const my = boardY + climb.mimicRow * TILE_SIZE;
+        gameCtx.save();
+        if (climb.mimicFacing < 0) {
+          gameCtx.translate(mx + TILE_SIZE, my);
+          gameCtx.scale(-1, 1);
+        } else {
+          gameCtx.translate(mx, my);
+        }
+        if (blueClimbReady) {
+          gameCtx.drawImage(blueClimbCanvas, 2, 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        } else if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+          gameCtx.drawImage(activeSprite, 2, 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        }
+        gameCtx.restore();
+      }
+
+      // Player dog sprite
+      if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+        gameCtx.save();
+        if (climb.facing < 0) {
+          gameCtx.translate(curPx + TILE_SIZE, curPy);
+          gameCtx.scale(-1, 1);
+          gameCtx.drawImage(activeSprite, 2, 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        } else {
+          gameCtx.drawImage(activeSprite, curPx + 2, curPy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        }
+        gameCtx.restore();
+      }
+
+      // HUD
+      const remaining = Math.max(0, climb.row - 2);
+      gameCtx.fillStyle = "#ffffff";
+      gameCtx.font = "bold 20px monospace";
+      gameCtx.textAlign = "left";
+      gameCtx.fillText(`TILES LEFT: ${remaining}`, 18, 36);
+
+      if (gameMode === "climb_cleared") {
+        gameCtx.fillStyle = "rgba(0, 0, 0, 0.78)";
+        gameCtx.fillRect(0, 0, W, H);
+        gameCtx.fillStyle = "#ffe066";
+        gameCtx.textAlign = "center";
+        gameCtx.font = "bold 40px OpenDyslexic, sans-serif";
+        gameCtx.fillText("SUMMIT REACHED!", W / 2, H * 0.44);
+        gameCtx.fillStyle = "#ffffff";
+        gameCtx.font = "20px OpenDyslexic, sans-serif";
+        gameCtx.fillText("Tap or press Space to climb again", W / 2, H * 0.44 + 42);
+      }
+    }
+
+    function gameLoop(now) {
+      if (!gameActive) return;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (gameMode === "flappy") {
+        updateFlappy(dt);
+        drawFlappy();
+      } else if (gameMode === "flappy_gameover") {
+        drawFlappy();
+      } else if (gameMode === "dino") {
+        updateDino(dt);
+        drawDino();
+      } else if (gameMode === "dino_gameover") {
+        drawDino();
+      } else if (gameMode === "climb") {
+        updateClimb(dt);
+        drawClimb();
+      } else if (gameMode === "climb_cleared") {
+        drawClimb();
+      }
+
+      gameRafId = requestAnimationFrame(gameLoop);
+    }
+  </script>
+</body>
+</html>
