@@ -1293,9 +1293,9 @@
       prevBoostHeld = false;
     }
 
-    function triggerScore1000Event() {
-      if (1000 > dino.highScore) {
-        dino.highScore = 1000;
+    function triggerScore100Event() {
+      if (100 > dino.highScore) {
+        dino.highScore = 100;
         localStorage.setItem("uncatron_dog_dino_hi", String(dino.highScore));
       }
       startClimbGame();
