@@ -1043,31 +1043,6 @@
     const climbSprite2 = new Image();
     climbSprite2.src = "./assetClimb2.png";
 
-    // Offscreen blue-tinted sprite for the mimic dog
-    const blueClimbCanvas = document.createElement("canvas");
-    const blueClimbCtx = blueClimbCanvas.getContext("2d");
-    let blueClimbReady = false;
-
-    function buildBlueClimbSprite(srcImg) {
-      if (!srcImg.complete || srcImg.naturalWidth === 0) return;
-      blueClimbCanvas.width = srcImg.naturalWidth;
-      blueClimbCanvas.height = srcImg.naturalHeight;
-      blueClimbCtx.clearRect(0, 0, blueClimbCanvas.width, blueClimbCanvas.height);
-      blueClimbCtx.drawImage(srcImg, 0, 0);
-      blueClimbCtx.globalCompositeOperation = "source-atop";
-      blueClimbCtx.fillStyle = "rgba(40, 145, 255, 0.78)";
-      blueClimbCtx.fillRect(0, 0, blueClimbCanvas.width, blueClimbCanvas.height);
-      blueClimbCtx.globalCompositeOperation = "source-over";
-      blueClimbReady = true;
-    }
-
-    climbSprite1.addEventListener("load", () => buildBlueClimbSprite(climbSprite1));
-    dogSprite.addEventListener("load", () => {
-      if (!climbSprite1.complete || climbSprite1.naturalWidth === 0) {
-        buildBlueClimbSprite(dogSprite);
-      }
-    });
-
     let gameActive = false;
     let gameRafId = null;
     let lastFrameTime = 0;
@@ -1129,10 +1104,10 @@
       row: CLIMB_ROWS - 2,
       visualCol: 6,
       visualRow: CLIMB_ROWS - 2,
-      aimAxis: "y", // "x" or "y" cardinal direction for boost
+      aimAxis: "y",
       aimDir: -1,
       chargingBoost: false,
-      boostCharge: 0, // 0..3 tiles
+      boostCharge: 0,
       boostChargeTimer: 0,
       facing: 1,
       frameIndex: 0,
@@ -1141,11 +1116,6 @@
       flyingDogs: [],
       fallSpawnTimer: 1.25,
       flySpawnTimer: 1.9,
-      history: [],
-      mimicActive: false,
-      mimicCol: 6,
-      mimicRow: CLIMB_ROWS - 2,
-      mimicFacing: 1,
       cameraRow: CLIMB_ROWS - 2
     };
 
@@ -1283,11 +1253,6 @@
       climb.flyingDogs = [];
       climb.fallSpawnTimer = 1.25;
       climb.flySpawnTimer = 1.9;
-      climb.history = [];
-      climb.mimicActive = false;
-      climb.mimicCol = climb.col;
-      climb.mimicRow = climb.row;
-      climb.mimicFacing = 1;
       climb.cameraRow = climb.row;
       stepCooldown = 0;
       prevBoostHeld = false;
@@ -1717,7 +1682,6 @@
       if (keysDown.has("KeyW") || keysDown.has("ArrowUp")) y -= 1;
       else if (keysDown.has("KeyS") || keysDown.has("ArrowDown")) y += 1;
 
-      // Strict cardinal: if both axes held, prefer whichever has stronger magnitude
       if (x !== 0 && y !== 0) {
         if (Math.abs(joyVector.x) >= Math.abs(joyVector.y)) y = 0;
         else x = 0;
@@ -1760,7 +1724,6 @@
           }
         }
       } else if (prevBoostHeld && climb.chargingBoost) {
-        // Release boost: leap up to boostCharge tiles in the aimed cardinal direction
         const dist = Math.max(1, Math.min(3, climb.boostCharge));
         let targetC = climb.col;
         let targetR = climb.row;
@@ -1773,7 +1736,6 @@
             ? Math.max(1, Math.min(CLIMB_ROWS - 2, climb.row + climb.aimDir * step))
             : climb.row;
 
-          // Allow bridging void gaps (0) and jumping over solid blocks (2) on release
           climb.boostTrail.unshift({ col: targetC, row: targetR, frame: climb.frameIndex, alpha: 0.75 });
           targetC = nextC;
           targetR = nextR;
@@ -1789,7 +1751,6 @@
       }
       prevBoostHeld = boostHolding;
 
-      // Normal 1-tile cardinal movement (slower cadence, disabled while charging boost)
       if (!climb.chargingBoost && (dirC !== 0 || dirR !== 0) && stepCooldown <= 0) {
         const nextC = climb.col + dirC;
         const nextR = climb.row + dirR;
@@ -1801,7 +1762,6 @@
         stepCooldown = 0.34;
       }
 
-      // Smoothly snap visual sprite to current tile
       const snapSpeed = Math.min(1, dt * 16);
       climb.visualCol += (climb.col - climb.visualCol) * snapSpeed;
       climb.visualRow += (climb.row - climb.visualRow) * snapSpeed;
@@ -1865,26 +1825,6 @@
           continue;
         }
         if (hd.col < -1 || hd.col > CLIMB_COLS) climb.flyingDogs.splice(i, 1);
-      }
-
-      // Record tile history & spawn blue mimic halfway up
-      climb.history.push({ col: climb.col, row: climb.row, facing: climb.facing });
-      if (climb.history.length > 14) climb.history.shift();
-
-      if (climb.row <= Math.floor(CLIMB_ROWS * 0.5)) {
-        climb.mimicActive = true;
-      }
-
-      if (climb.mimicActive) {
-        const sample = climb.history[0] || { col: climb.col, row: climb.row, facing: climb.facing };
-        climb.mimicCol = Math.max(1, Math.min(CLIMB_COLS - 2, (CLIMB_COLS - 1) - sample.col));
-        climb.mimicRow = sample.row;
-        climb.mimicFacing = -sample.facing;
-
-        if (climb.mimicCol === climb.col && climb.mimicRow === climb.row) {
-          startDinoDog(500, 10);
-          return;
-        }
       }
 
       if (climb.row <= 2) {
@@ -1998,25 +1938,6 @@
           gameCtx.drawImage(activeSprite, tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
           gameCtx.restore();
         }
-      }
-
-      // Blue mimic dog
-      if (climb.mimicActive) {
-        const mx = boardX + climb.mimicCol * TILE_SIZE;
-        const my = boardY + climb.mimicRow * TILE_SIZE;
-        gameCtx.save();
-        if (climb.mimicFacing < 0) {
-          gameCtx.translate(mx + TILE_SIZE, my);
-          gameCtx.scale(-1, 1);
-        } else {
-          gameCtx.translate(mx, my);
-        }
-        if (blueClimbReady) {
-          gameCtx.drawImage(blueClimbCanvas, 2, 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        } else if (activeSprite.complete && activeSprite.naturalWidth > 0) {
-          gameCtx.drawImage(activeSprite, 2, 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        }
-        gameCtx.restore();
       }
 
       // Player dog sprite
