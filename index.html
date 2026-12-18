@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>Uncatron Countdown</title>
   <style>
     @font-face {
@@ -248,6 +248,7 @@
       object-fit: contain;
       transform-origin: center bottom;
       animation: dogDance 1.6s ease-in-out infinite;
+      cursor: pointer;
     }
 
     @keyframes dogDance {
@@ -457,6 +458,67 @@
       display: block;
     }
 
+    /* Dog Minigame Overlay */
+    .game-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      display: none;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .game-overlay.active {
+      display: block;
+    }
+
+    #dog-game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .game-exit-btn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 9600;
+      background: rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 8px;
+      padding: 0.35rem 0.75rem;
+      font-family: "OpenDyslexic", sans-serif;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .game-exit-btn:hover {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .game-duck-btn {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 9600;
+      display: none;
+      background: rgba(83, 83, 83, 0.85);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 10px;
+      padding: 0.6rem 1.1rem;
+      font-family: "OpenDyslexic", sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .game-duck-btn.visible {
+      display: block;
+    }
+
     .finished {
       font-size: clamp(1.6rem, 4.5vw, 2.5rem);
       font-weight: 700;
@@ -569,6 +631,13 @@
     <audio id="secret-audio" src="./asset6.mp3" preload="auto"></audio>
   </div>
 
+  <!-- Dog Minigame Overlay -->
+  <div class="game-overlay" id="game-overlay" aria-hidden="true">
+    <canvas id="dog-game-canvas"></canvas>
+    <button class="game-exit-btn" id="game-exit-btn" type="button">Exit</button>
+    <button class="game-duck-btn" id="game-duck-btn" type="button">Duck</button>
+  </div>
+
   <script>
     // Top link 2% roll every 10 seconds
     const topCreatorLink = document.getElementById("top-creator-link");
@@ -609,7 +678,6 @@
     });
 
     // Target: January 3, 2031 at 12:00 AM local time
-    // Tip: To lock it to EST regardless of viewer location, use: "2031-01-03T00:00:00-05:00"
     const targetDateObj = new Date("2031-01-03T00:00:00");
     const targetTime = targetDateObj.getTime();
 
@@ -631,14 +699,17 @@
       timerBox.innerHTML = `
         <div class="dog-mode-display">
           <div class="dog-mode-row">
-            <img class="dog-img" src="./asset10.PNG" alt="dog" />
+            <img class="dog-img" src="./asset10.PNG" alt="dog" title="Click me!" />
             <span class="num" id="dog-years-num">0.00</span>
-            <img class="dog-img" src="./asset10.PNG" alt="dog" />
+            <img class="dog-img" src="./asset10.PNG" alt="dog" title="Click me!" />
           </div>
           <span class="unit-label">Dog Years</span>
         </div>
       `;
       dogYearsNumEl = document.getElementById("dog-years-num");
+      document.querySelectorAll(".dog-img").forEach((img) => {
+        img.addEventListener("click", openDogGame);
+      });
     }
 
     toggleBtn.addEventListener("click", () => {
@@ -668,7 +739,6 @@
     let unlockExitTimer = null;
     let canExitSecret = false;
 
-    // Resets on refresh
     let eggTapCount = 0;
     let eggHasFallen = false;
     let postFallTaps = 0;
@@ -757,7 +827,6 @@
         secretTree.classList.add("visible");
         secretAudio.play().catch(() => {});
 
-        // Lock exit for 10 seconds after the tree appears
         unlockExitTimer = setTimeout(() => {
           canExitSecret = true;
           secretOverlay.classList.add("dismissable");
@@ -797,31 +866,15 @@
       let minutes = endDate.getMinutes() - nowDate.getMinutes();
       let seconds = endDate.getSeconds() - nowDate.getSeconds();
 
-      if (seconds < 0) {
-        seconds += 60;
-        minutes--;
-      }
-      if (minutes < 0) {
-        minutes += 60;
-        hours--;
-      }
-      if (hours < 0) {
-        hours += 24;
-        days--;
-      }
+      if (seconds < 0) { seconds += 60; minutes--; }
+      if (minutes < 0) { minutes += 60; hours--; }
+      if (hours < 0) { hours += 24; days--; }
       if (days < 0) {
-        const prevMonthDays = new Date(
-          endDate.getFullYear(),
-          endDate.getMonth(),
-          0
-        ).getDate();
+        const prevMonthDays = new Date(endDate.getFullYear(), endDate.getMonth(), 0).getDate();
         days += prevMonthDays;
         months--;
       }
-      if (months < 0) {
-        months += 12;
-        years--;
-      }
+      if (months < 0) { months += 12; years--; }
 
       return { years, months, days, hours, minutes, seconds };
     }
@@ -845,9 +898,7 @@
       }
 
       if (showYearsMonths) {
-        const { years, months, days, hours, minutes, seconds } =
-          getCalendarDiff(nowDate, targetDateObj);
-
+        const { years, months, days, hours, minutes, seconds } = getCalendarDiff(nowDate, targetDateObj);
         document.getElementById("years").textContent = String(years).padStart(2, "0");
         document.getElementById("months").textContent = String(months).padStart(2, "0");
         document.getElementById("days").textContent = String(days).padStart(2, "0");
@@ -877,7 +928,7 @@
 
     clipFrame.src = `https://clips.twitch.tv/embed?clip=${encodeURIComponent(CLIP_SLUG)}&parent=${encodeURIComponent(parentHost)}&autoplay=true&muted=true`;
 
-    // Live Status Check (using public DecAPI endpoint)
+    // Live Status Check
     const statusLink = document.getElementById("live-status");
     const statusText = document.getElementById("live-status-text");
     const offlineMessages = [
@@ -908,6 +959,526 @@
 
     checkLiveStatus();
     setInterval(checkLiveStatus, 60000);
+
+    // =========================================================================
+    // FLAPPY DOG -> CHROME DINO DOG MINIGAME
+    // =========================================================================
+    const gameOverlay = document.getElementById("game-overlay");
+    const gameCanvas = document.getElementById("dog-game-canvas");
+    const gameCtx = gameCanvas.getContext("2d");
+    const gameExitBtn = document.getElementById("game-exit-btn");
+    const gameDuckBtn = document.getElementById("game-duck-btn");
+
+    const dogSprite = new Image();
+    dogSprite.src = "./asset10.PNG";
+
+    let gameActive = false;
+    let gameRafId = null;
+    let lastFrameTime = 0;
+
+    // Modes: "flappy" | "flappy_gameover" | "dino" | "dino_gameover" | "score2000"
+    let gameMode = "flappy";
+
+    // Flappy Dog state
+    let flappy = {
+      x: 0,
+      y: 0,
+      w: 48,
+      h: 48,
+      vy: 0,
+      gravity: 1350,
+      jumpVel: -440,
+      pipes: [],
+      spawnTimer: 0,
+      score: 0
+    };
+
+    // Dino Dog state
+    let dino = {
+      x: 0,
+      y: 0,
+      w: 48,
+      h: 48,
+      vy: 0,
+      gravity: 1950,
+      jumpVel: -720,
+      grounded: true,
+      ducking: false,
+      groundY: 0,
+      speed: 380,
+      score: 0,
+      highScore: Number(localStorage.getItem("uncatron_dog_dino_hi") || 0),
+      obstacles: [],
+      spawnTimer: 1.0,
+      groundOffset: 0
+    };
+
+    function resizeGameCanvas() {
+      gameCanvas.width = window.innerWidth;
+      gameCanvas.height = window.innerHeight;
+      flappy.x = Math.min(120, Math.round(gameCanvas.width * 0.22));
+      dino.groundY = Math.round(gameCanvas.height * 0.68);
+      dino.x = Math.min(100, Math.round(gameCanvas.width * 0.16));
+      if (dino.grounded) {
+        dino.y = dino.groundY - (dino.ducking ? 28 : dino.h);
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (gameActive) resizeGameCanvas();
+    });
+
+    function openDogGame() {
+      gameActive = true;
+      gameOverlay.classList.add("active");
+      gameOverlay.setAttribute("aria-hidden", "false");
+      resizeGameCanvas();
+      startFlappyDog();
+      lastFrameTime = performance.now();
+      cancelAnimationFrame(gameRafId);
+      gameRafId = requestAnimationFrame(gameLoop);
+    }
+
+    function closeDogGame() {
+      gameActive = false;
+      gameOverlay.classList.remove("active");
+      gameOverlay.setAttribute("aria-hidden", "true");
+      gameDuckBtn.classList.remove("visible");
+      dino.ducking = false;
+      cancelAnimationFrame(gameRafId);
+    }
+
+    function startFlappyDog() {
+      gameMode = "flappy";
+      gameDuckBtn.classList.remove("visible");
+      flappy.y = gameCanvas.height * 0.45;
+      flappy.vy = 0;
+      flappy.pipes = [];
+      flappy.spawnTimer = 0.25;
+      flappy.score = 0;
+    }
+
+    function startDinoDog() {
+      gameMode = "dino";
+      gameDuckBtn.classList.add("visible");
+      dino.groundY = Math.round(gameCanvas.height * 0.68);
+      dino.h = 48;
+      dino.y = dino.groundY - dino.h;
+      dino.vy = 0;
+      dino.grounded = true;
+      dino.ducking = false;
+      dino.speed = 380;
+      dino.score = 0;
+      dino.obstacles = [];
+      dino.spawnTimer = 1.1;
+      dino.groundOffset = 0;
+    }
+
+    // Hook for your special 2000-score request!
+    function triggerScore2000Event() {
+      gameMode = "score2000";
+      gameDuckBtn.classList.remove("visible");
+      if (2000 > dino.highScore) {
+        dino.highScore = 2000;
+        localStorage.setItem("uncatron_dog_dino_hi", String(dino.highScore));
+      }
+    }
+
+    function handleGameAction() {
+      if (!gameActive) return;
+      if (gameMode === "flappy") {
+        flappy.vy = flappy.jumpVel;
+      } else if (gameMode === "flappy_gameover") {
+        startFlappyDog();
+      } else if (gameMode === "dino") {
+        if (dino.grounded) {
+          dino.vy = dino.jumpVel;
+          dino.grounded = false;
+          dino.ducking = false;
+        }
+      } else if (gameMode === "dino_gameover") {
+        startDinoDog();
+      } else if (gameMode === "score2000") {
+        startDinoDog();
+      }
+    }
+
+    gameExitBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeDogGame();
+    });
+
+    gameOverlay.addEventListener("pointerdown", (e) => {
+      if (e.target === gameExitBtn || e.target === gameDuckBtn) return;
+      handleGameAction();
+    });
+
+    gameDuckBtn.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (gameMode === "dino") dino.ducking = true;
+    });
+    gameDuckBtn.addEventListener("pointerup", (e) => {
+      e.stopPropagation();
+      dino.ducking = false;
+    });
+    gameDuckBtn.addEventListener("pointerleave", () => {
+      dino.ducking = false;
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (!gameActive) return;
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        handleGameAction();
+      } else if (e.code === "ArrowDown") {
+        e.preventDefault();
+        if (gameMode === "dino") dino.ducking = true;
+      } else if (e.code === "Escape") {
+        closeDogGame();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "ArrowDown") {
+        dino.ducking = false;
+      }
+    });
+
+    function drawDogCactus(ctx, x, groundY, w, h) {
+      // Built out of the single dog image to look like a cactus
+      const trunkW = w * 0.44;
+      const trunkX = x + (w - trunkW) / 2;
+      const armW = w * 0.34;
+      const armH = h * 0.42;
+
+      // Center trunk
+      ctx.drawImage(dogSprite, trunkX, groundY - h, trunkW, h);
+      // Left arm
+      ctx.drawImage(dogSprite, x, groundY - h * 0.72, armW, armH);
+      // Right arm
+      ctx.drawImage(dogSprite, x + w - armW, groundY - h * 0.58, armW, armH * 0.9);
+    }
+
+    function updateFlappy(dt) {
+      const W = gameCanvas.width;
+      const H = gameCanvas.height;
+      const pipeSpeed = Math.min(340, 220 + flappy.score * 4);
+      const pipeW = Math.max(58, Math.min(82, W * 0.14));
+      const gap = Math.max(155, Math.min(200, H * 0.28));
+
+      flappy.vy += flappy.gravity * dt;
+      flappy.y += flappy.vy * dt;
+
+      flappy.spawnTimer -= dt;
+      if (flappy.spawnTimer <= 0) {
+        const minTop = 55;
+        const maxTop = Math.max(minTop + 40, H - gap - 55);
+        const topH = minTop + Math.random() * (maxTop - minTop);
+        flappy.pipes.push({
+          x: W + 20,
+          w: pipeW,
+          topH,
+          gap,
+          passed: false
+        });
+        flappy.spawnTimer = 1.65;
+      }
+
+      const pad = 7;
+      for (let i = flappy.pipes.length - 1; i >= 0; i--) {
+        const p = flappy.pipes[i];
+        p.x -= pipeSpeed * dt;
+
+        // Check pipe passed
+        if (!p.passed && p.x + p.w < flappy.x) {
+          p.passed = true;
+          flappy.score++;
+          if (flappy.score >= 20) {
+            startDinoDog();
+            return;
+          }
+        }
+
+        // Collision check
+        const hitX = flappy.x + flappy.w - pad > p.x && flappy.x + pad < p.x + p.w;
+        const hitY = flappy.y + pad < p.topH || flappy.y + flappy.h - pad > p.topH + p.gap;
+        if (hitX && hitY) {
+          gameMode = "flappy_gameover";
+          return;
+        }
+
+        if (p.x + p.w < -40) {
+          flappy.pipes.splice(i, 1);
+        }
+      }
+
+      if (flappy.y < 0 || flappy.y + flappy.h > H) {
+        gameMode = "flappy_gameover";
+      }
+    }
+
+    function drawFlappy() {
+      const W = gameCanvas.width;
+      const H = gameCanvas.height;
+
+      // Blue background
+      gameCtx.fillStyle = "#3aa0ff";
+      gameCtx.fillRect(0, 0, W, H);
+
+      // Stretched dog pipes
+      for (const p of flappy.pipes) {
+        if (dogSprite.complete && dogSprite.naturalWidth > 0) {
+          // Top pipe (upside down stretched dog)
+          gameCtx.save();
+          gameCtx.translate(p.x + p.w / 2, p.topH / 2);
+          gameCtx.scale(1, -1);
+          gameCtx.drawImage(dogSprite, -p.w / 2, -p.topH / 2, p.w, p.topH);
+          gameCtx.restore();
+
+          // Bottom pipe (stretched dog)
+          const bottomY = p.topH + p.gap;
+          const bottomH = H - bottomY;
+          gameCtx.drawImage(dogSprite, p.x, bottomY, p.w, bottomH);
+        } else {
+          gameCtx.fillStyle = "#ffffff";
+          gameCtx.fillRect(p.x, 0, p.w, p.topH);
+          gameCtx.fillRect(p.x, p.topH + p.gap, p.w, H - (p.topH + p.gap));
+        }
+      }
+
+      // Player dog
+      if (dogSprite.complete && dogSprite.naturalWidth > 0) {
+        const tilt = Math.max(-0.5, Math.min(0.65, flappy.vy / 650));
+        gameCtx.save();
+        gameCtx.translate(flappy.x + flappy.w / 2, flappy.y + flappy.h / 2);
+        gameCtx.rotate(tilt);
+        gameCtx.drawImage(dogSprite, -flappy.w / 2, -flappy.h / 2, flappy.w, flappy.h);
+        gameCtx.restore();
+      } else {
+        gameCtx.fillStyle = "#ffd166";
+        gameCtx.fillRect(flappy.x, flappy.y, flappy.w, flappy.h);
+      }
+
+      // Pipe counter HUD
+      gameCtx.fillStyle = "#ffffff";
+      gameCtx.strokeStyle = "#0b3d6b";
+      gameCtx.lineWidth = 4;
+      gameCtx.font = "bold 36px OpenDyslexic, sans-serif";
+      gameCtx.textAlign = "center";
+      const label = `${flappy.score} / 20`;
+      gameCtx.strokeText(label, W / 2, 62);
+      gameCtx.fillText(label, W / 2, 62);
+
+      if (gameMode === "flappy_gameover") {
+        gameCtx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        gameCtx.fillRect(0, 0, W, H);
+        gameCtx.fillStyle = "#ffffff";
+        gameCtx.font = "bold 40px OpenDyslexic, sans-serif";
+        gameCtx.fillText("FLAPPY DOG OVER", W / 2, H / 2 - 20);
+        gameCtx.font = "22px OpenDyslexic, sans-serif";
+        gameCtx.fillText("Tap or press Space to retry", W / 2, H / 2 + 24);
+      }
+    }
+
+    function updateDino(dt) {
+      const W = gameCanvas.width;
+
+      // Score ticks like Chrome Dino (about 10 points per second, faster as speed rises)
+      dino.speed = Math.min(760, 380 + dino.score * 0.14);
+      dino.score += dt * (dino.speed / 38);
+      if (Math.floor(dino.score) >= 2000) {
+        dino.score = 2000;
+        triggerScore2000Event();
+        return;
+      }
+
+      // Player physics
+      const curH = dino.ducking && dino.grounded ? 28 : dino.h;
+      if (!dino.grounded) {
+        dino.vy += dino.gravity * dt;
+        dino.y += dino.vy * dt;
+        if (dino.y >= dino.groundY - dino.h) {
+          dino.y = dino.groundY - dino.h;
+          dino.vy = 0;
+          dino.grounded = true;
+        }
+      } else {
+        dino.y = dino.groundY - curH;
+      }
+
+      dino.groundOffset = (dino.groundOffset + dino.speed * dt) % 40;
+
+      // Spawn obstacles (dog cactus or flying dog with trail)
+      dino.spawnTimer -= dt;
+      if (dino.spawnTimer <= 0) {
+        const spawnFlyer = dino.score > 120 && Math.random() < 0.35;
+        if (spawnFlyer) {
+          const flyOffsets = [32, 66, 98];
+          const offset = flyOffsets[Math.floor(Math.random() * flyOffsets.length)];
+          dino.obstacles.push({
+            type: "flyer",
+            x: W + 30,
+            y: dino.groundY - offset - 34,
+            w: 44,
+            h: 34,
+            trail: []
+          });
+        } else {
+          const cactusH = 48 + Math.random() * 22;
+          dino.obstacles.push({
+            type: "cactus",
+            x: W + 30,
+            y: dino.groundY - cactusH,
+            w: 50,
+            h: cactusH
+          });
+        }
+        const minGap = Math.max(0.72, 1.45 - dino.score * 0.0003);
+        dino.spawnTimer = minGap + Math.random() * 0.7;
+      }
+
+      // Move obstacles & check collisions
+      const px = dino.x + 8;
+      const py = dino.y + 6;
+      const pw = dino.w - 16;
+      const ph = curH - 10;
+
+      for (let i = dino.obstacles.length - 1; i >= 0; i--) {
+        const o = dino.obstacles[i];
+        o.x -= dino.speed * dt;
+
+        if (o.type === "flyer") {
+          o.trail.unshift({ x: o.x, y: o.y });
+          if (o.trail.length > 7) o.trail.pop();
+        }
+
+        const ox = o.x + 6;
+        const oy = o.y + 6;
+        const ow = o.w - 12;
+        const oh = o.h - 10;
+
+        if (px < ox + ow && px + pw > ox && py < oy + oh && py + ph > oy) {
+          if (Math.floor(dino.score) > dino.highScore) {
+            dino.highScore = Math.floor(dino.score);
+            localStorage.setItem("uncatron_dog_dino_hi", String(dino.highScore));
+          }
+          gameMode = "dino_gameover";
+          return;
+        }
+
+        if (o.x + o.w < -120) {
+          dino.obstacles.splice(i, 1);
+        }
+      }
+    }
+
+    function drawDino() {
+      const W = gameCanvas.width;
+      const H = gameCanvas.height;
+
+      // Chrome Dino offline background
+      gameCtx.fillStyle = "#f7f7f7";
+      gameCtx.fillRect(0, 0, W, H);
+
+      // Ground line & pebbles
+      gameCtx.strokeStyle = "#535353";
+      gameCtx.lineWidth = 2;
+      gameCtx.beginPath();
+      gameCtx.moveTo(0, dino.groundY);
+      gameCtx.lineTo(W, dino.groundY);
+      gameCtx.stroke();
+
+      gameCtx.fillStyle = "#8a8a8a";
+      for (let x = -dino.groundOffset; x < W; x += 40) {
+        gameCtx.fillRect(x, dino.groundY + 8, 8, 2);
+        gameCtx.fillRect(x + 22, dino.groundY + 14, 4, 2);
+      }
+
+      // Obstacles
+      for (const o of dino.obstacles) {
+        if (o.type === "cactus") {
+          if (dogSprite.complete && dogSprite.naturalWidth > 0) {
+            drawDogCactus(gameCtx, o.x, dino.groundY, o.w, o.h);
+          } else {
+            gameCtx.fillStyle = "#535353";
+            gameCtx.fillRect(o.x, o.y, o.w, o.h);
+          }
+        } else {
+          // Flying dog with dog trail behind it
+          for (let t = o.trail.length - 1; t >= 1; t--) {
+            const pt = o.trail[t];
+            gameCtx.save();
+            gameCtx.globalAlpha = Math.max(0.08, 0.55 - t * 0.08);
+            if (dogSprite.complete && dogSprite.naturalWidth > 0) {
+              gameCtx.drawImage(dogSprite, pt.x + t * 14, pt.y, o.w * 0.9, o.h * 0.9);
+            }
+            gameCtx.restore();
+          }
+          if (dogSprite.complete && dogSprite.naturalWidth > 0) {
+            gameCtx.drawImage(dogSprite, o.x, o.y, o.w, o.h);
+          } else {
+            gameCtx.fillStyle = "#535353";
+            gameCtx.fillRect(o.x, o.y, o.w, o.h);
+          }
+        }
+      }
+
+      // Player dog
+      const curH = dino.ducking && dino.grounded ? 28 : dino.h;
+      const drawW = dino.ducking && dino.grounded ? dino.w + 10 : dino.w;
+      if (dogSprite.complete && dogSprite.naturalWidth > 0) {
+        gameCtx.drawImage(dogSprite, dino.x, dino.y, drawW, curH);
+      } else {
+        gameCtx.fillStyle = "#222222";
+        gameCtx.fillRect(dino.x, dino.y, drawW, curH);
+      }
+
+      // Score readout (Chrome Dino style)
+      gameCtx.fillStyle = "#535353";
+      gameCtx.font = "bold 22px monospace";
+      gameCtx.textAlign = "right";
+      const scoreStr = String(Math.floor(dino.score)).padStart(5, "0");
+      const hiStr = String(Math.floor(dino.highScore)).padStart(5, "0");
+      gameCtx.fillText(`HI ${hiStr}  ${scoreStr}`, W - 96, 40);
+
+      if (gameMode === "dino_gameover") {
+        gameCtx.fillStyle = "#535353";
+        gameCtx.textAlign = "center";
+        gameCtx.font = "bold 36px OpenDyslexic, sans-serif";
+        gameCtx.fillText("GAME OVER", W / 2, H * 0.4);
+        gameCtx.font = "20px OpenDyslexic, sans-serif";
+        gameCtx.fillText("Tap or press Space to restart", W / 2, H * 0.4 + 38);
+      } else if (gameMode === "score2000") {
+        gameCtx.fillStyle = "rgba(0, 0, 0, 0.72)";
+        gameCtx.fillRect(0, 0, W, H);
+        gameCtx.fillStyle = "#ffffff";
+        gameCtx.textAlign = "center";
+        gameCtx.font = "bold 42px OpenDyslexic, sans-serif";
+        gameCtx.fillText("SCORE: 2000", W / 2, H * 0.44);
+        gameCtx.font = "20px OpenDyslexic, sans-serif";
+        gameCtx.fillText("Tap or press Space to replay", W / 2, H * 0.44 + 42);
+      }
+    }
+
+    function gameLoop(now) {
+      if (!gameActive) return;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (gameMode === "flappy") {
+        updateFlappy(dt);
+        drawFlappy();
+      } else if (gameMode === "flappy_gameover") {
+        drawFlappy();
+      } else if (gameMode === "dino") {
+        updateDino(dt);
+        drawDino();
+      } else if (gameMode === "dino_gameover" || gameMode === "score2000") {
+        drawDino();
+      }
+
+      gameRafId = requestAnimationFrame(gameLoop);
+    }
   </script>
 </body>
 </html>
