@@ -469,6 +469,7 @@
       width: 100%;
       height: 100%;
       touch-action: none;
+      image-rendering: pixelated;
     }
 
     .game-exit-btn {
@@ -1022,7 +1023,7 @@
     setInterval(checkLiveStatus, 60000);
 
     // =========================================================================
-    // FLAPPY DOG -> CHROME DINO DOG -> DELTARUNE CH.4 CLIMB MINIGAME
+    // FLAPPY DOG -> CHROME DINO DOG -> DELTARUNE CH.4 TILE CLIMB MINIGAME
     // =========================================================================
     const gameOverlay = document.getElementById("game-overlay");
     const gameCanvas = document.getElementById("dog-game-canvas");
@@ -1037,10 +1038,10 @@
     dogSprite.src = "./asset10.PNG";
 
     const climbSprite1 = new Image();
-    climbSprite1.src = "./assetClimb1.PNG";
+    climbSprite1.src = "./assetClimb1.png";
 
     const climbSprite2 = new Image();
-    climbSprite2.src = "./assetClimb2.PNG";
+    climbSprite2.src = "./assetClimb2.png";
 
     // Offscreen blue-tinted sprite for the mimic dog
     const blueClimbCanvas = document.createElement("canvas");
@@ -1054,7 +1055,7 @@
       blueClimbCtx.clearRect(0, 0, blueClimbCanvas.width, blueClimbCanvas.height);
       blueClimbCtx.drawImage(srcImg, 0, 0);
       blueClimbCtx.globalCompositeOperation = "source-atop";
-      blueClimbCtx.fillStyle = "rgba(40, 145, 255, 0.72)";
+      blueClimbCtx.fillStyle = "rgba(40, 145, 255, 0.78)";
       blueClimbCtx.fillRect(0, 0, blueClimbCanvas.width, blueClimbCanvas.height);
       blueClimbCtx.globalCompositeOperation = "source-over";
       blueClimbReady = true;
@@ -1078,6 +1079,8 @@
     let boostHeld = false;
     let joyPointerId = null;
     let joyVector = { x: 0, y: 0 };
+    let stepCooldown = 0;
+    let boostCooldown = 0;
 
     // Flappy Dog state
     let flappy = {
@@ -1114,32 +1117,35 @@
       immunityTimer: 0
     };
 
-    // Simple, large Deltarune Ch.4-inspired Climb state (no stamina meter)
+    // Tile-based Deltarune Ch.4 Climb state
+    // Tile types: 0 = void/gap, 1 = climbable wall tile, 2 = solid wall block
+    const CLIMB_COLS = 13;
+    const CLIMB_ROWS = 96;
+    const TILE_SIZE = 48;
+
     let climb = {
-      wallLeft: 0,
-      wallWidth: 0,
-      x: 0,
-      y: 0,
-      w: 52,
-      h: 56,
-      altitude: 0,
-      goalAltitude: 3600,
-      animTimer: 0,
-      frameIndex: 0,
+      grid: [],
+      col: 6,
+      row: 2, // row 0 is summit, CLIMB_ROWS - 1 is bottom
+      visualCol: 6,
+      visualRow: 2,
+      aimCol: 6,
+      aimRow: 1,
       facing: 1,
+      frameIndex: 0,
       boostTrail: [],
-      wallBlocks: [],
       fallingDogs: [],
       flyingDogs: [],
-      fallSpawnTimer: 1.2,
-      flySpawnTimer: 1.9,
-      gustTimer: 3.0,
+      fallSpawnTimer: 1.15,
+      flySpawnTimer: 1.85,
+      gustTimer: 3.2,
       gustActiveTimer: 0,
       history: [],
       mimicActive: false,
-      mimicX: 0,
-      mimicAltitude: 0,
-      mimicFacing: 1
+      mimicCol: 6,
+      mimicRow: 2,
+      mimicFacing: 1,
+      cameraRow: 2
     };
 
     function syncGameControlsVisibility() {
@@ -1163,12 +1169,6 @@
       if (dino.grounded) {
         dino.y = dino.groundY - (dino.ducking ? 28 : dino.h);
       }
-      const prevWallWidth = climb.wallWidth || 460;
-      climb.wallWidth = Math.min(540, Math.max(280, Math.round(gameCanvas.width * 0.68)));
-      climb.wallLeft = Math.round((gameCanvas.width - climb.wallWidth) / 2);
-      const rel = Math.max(0, Math.min(1, (climb.x - (gameCanvas.width / 2 - prevWallWidth / 2)) / prevWallWidth));
-      climb.x = climb.wallLeft + rel * (climb.wallWidth - climb.w);
-      climb.y = Math.round(gameCanvas.height * 0.62);
     }
 
     window.addEventListener("resize", () => {
@@ -1223,38 +1223,74 @@
       dino.immunityTimer = immunitySeconds;
     }
 
-    function generateClimbWallBlocks() {
-      climb.wallBlocks = [];
-      for (let alt = 240; alt < climb.goalAltitude - 120; alt += 260) {
-        const w = Math.max(70, Math.round(climb.wallWidth * (0.28 + Math.random() * 0.2)));
-        const side = Math.random() < 0.5 ? "left" : "right";
-        const relX = side === "left" ? 0 : climb.wallWidth - w;
-        climb.wallBlocks.push({ alt, relX, w, h: 36 });
+    function generateClimbGrid() {
+      // Build a large, tight Chapter-4-style tiled wall with pillars, narrow shafts, and real gaps
+      const grid = Array.from({ length: CLIMB_ROWS }, () => Array(CLIMB_COLS).fill(1));
+
+      // Outer void borders
+      for (let r = 0; r < CLIMB_ROWS; r++) {
+        grid[r][0] = 0;
+        grid[r][CLIMB_COLS - 1] = 0;
       }
+
+      // Carve vertical stone pillars (solid wall blocks = 2) and void gaps (0)
+      for (let r = CLIMB_ROWS - 6; r > 3; r -= 3) {
+        const band = Math.floor((CLIMB_ROWS - r) / 14);
+        const pillarCols = [2, 5, 7, 10];
+        for (const c of pillarCols) {
+          if ((r + c + band) % 3 !== 0) {
+            grid[r][c] = 2;
+            if (r - 1 > 2) grid[r - 1][c] = 2;
+          }
+        }
+
+        // Real void gaps (requires Z boost to cross cleanly)
+        const gapStart = 2 + ((r * 3 + band) % (CLIMB_COLS - 6));
+        const gapLen = (r % 6 === 0) ? 2 : 1;
+        for (let g = 0; g < gapLen; g++) {
+          grid[r][gapStart + g] = 0;
+        }
+      }
+
+      // Keep a guaranteed starting ledge & summit platform
+      for (let c = 1; c < CLIMB_COLS - 1; c++) {
+        grid[CLIMB_ROWS - 1][c] = 1;
+        grid[CLIMB_ROWS - 2][c] = 1;
+        grid[1][c] = 1;
+        grid[2][c] = 1;
+      }
+
+      return grid;
     }
 
     function startClimbGame() {
       gameMode = "climb";
       syncGameControlsVisibility();
       resizeGameCanvas();
-      climb.altitude = 0;
-      climb.animTimer = 0;
+      climb.grid = generateClimbGrid();
+      climb.col = 6;
+      climb.row = CLIMB_ROWS - 2;
+      climb.visualCol = climb.col;
+      climb.visualRow = climb.row;
+      climb.aimCol = climb.col;
+      climb.aimRow = climb.row - 1;
+      climb.facing = 1;
       climb.frameIndex = 0;
       climb.boostTrail = [];
       climb.fallingDogs = [];
       climb.flyingDogs = [];
       climb.fallSpawnTimer = 1.1;
       climb.flySpawnTimer = 1.8;
-      climb.gustTimer = 2.8;
+      climb.gustTimer = 3.2;
       climb.gustActiveTimer = 0;
       climb.history = [];
       climb.mimicActive = false;
-      climb.x = climb.wallLeft + climb.wallWidth * 0.5 - climb.w * 0.5;
-      climb.y = Math.round(gameCanvas.height * 0.62);
-      climb.mimicX = climb.x;
-      climb.mimicAltitude = 0;
+      climb.mimicCol = climb.col;
+      climb.mimicRow = climb.row;
       climb.mimicFacing = 1;
-      generateClimbWallBlocks();
+      climb.cameraRow = climb.row;
+      stepCooldown = 0;
+      boostCooldown = 0;
     }
 
     function triggerScore1000Event() {
@@ -1530,7 +1566,6 @@
 
       dino.groundOffset = (dino.groundOffset + dino.speed * dt) % 40;
 
-      // No obstacles spawn while immunityTimer > 0
       if (dino.immunityTimer <= 0) {
         dino.spawnTimer -= dt;
         if (dino.spawnTimer <= 0) {
@@ -1668,179 +1703,159 @@
       }
     }
 
+    function isClimbTilePassable(c, r) {
+      if (c < 1 || c >= CLIMB_COLS - 1 || r < 0 || r >= CLIMB_ROWS) return false;
+      return climb.grid[r][c] === 1;
+    }
+
     function updateClimb(dt) {
       const W = gameCanvas.width;
       const H = gameCanvas.height;
 
-      let moveX = joyVector.x;
-      let moveY = joyVector.y;
+      stepCooldown = Math.max(0, stepCooldown - dt);
+      boostCooldown = Math.max(0, boostCooldown - dt);
 
-      if (keysDown.has("KeyA") || keysDown.has("ArrowLeft")) moveX -= 1;
-      if (keysDown.has("KeyD") || keysDown.has("ArrowRight")) moveX += 1;
-      if (keysDown.has("KeyW") || keysDown.has("ArrowUp")) moveY -= 1;
-      if (keysDown.has("KeyS") || keysDown.has("ArrowDown")) moveY += 1;
-
-      const mag = Math.hypot(moveX, moveY);
-      if (mag > 1) {
-        moveX /= mag;
-        moveY /= mag;
-      }
-
-      const boosting = keysDown.has("KeyZ") || keysDown.has("ShiftLeft") || keysDown.has("ShiftRight") || boostHeld;
-
-      // Wind slows down climbing speed (no sideways push)
+      // Wind slows down tile-step cadence
       climb.gustTimer -= dt;
       if (climb.gustTimer <= 0) {
-        climb.gustActiveTimer = 2.0;
-        climb.gustTimer = 4.2 + Math.random() * 2.5;
+        climb.gustActiveTimer = 2.2;
+        climb.gustTimer = 4.5 + Math.random() * 2.5;
       }
-      let windSlowFactor = 1;
+      let windSlow = false;
       if (climb.gustActiveTimer > 0) {
         climb.gustActiveTimer -= dt;
-        windSlowFactor = 0.45;
+        windSlow = true;
       }
 
-      const prevX = climb.x;
-      const prevAlt = climb.altitude;
+      let dirC = 0;
+      let dirR = 0;
+      if (keysDown.has("KeyA") || keysDown.has("ArrowLeft") || joyVector.x < -0.45) dirC = -1;
+      else if (keysDown.has("KeyD") || keysDown.has("ArrowRight") || joyVector.x > 0.45) dirC = 1;
 
-      const horizSpeed = boosting ? 280 : 205;
-      climb.x += moveX * horizSpeed * dt;
-      climb.x = Math.max(climb.wallLeft + 6, Math.min(climb.wallLeft + climb.wallWidth - climb.w - 6, climb.x));
+      if (keysDown.has("KeyW") || keysDown.has("ArrowUp") || joyVector.y < -0.45) dirR = -1;
+      else if (keysDown.has("KeyS") || keysDown.has("ArrowDown") || joyVector.y > 0.45) dirR = 1;
 
-      if (moveX < -0.15) climb.facing = -1;
-      else if (moveX > 0.15) climb.facing = 1;
+      if (dirC !== 0) climb.facing = dirC;
 
-      const climbingUp = moveY < -0.12;
-      const climbingDown = moveY > 0.12;
+      const aimC = Math.max(0, Math.min(CLIMB_COLS - 1, climb.col + (dirC || 0)));
+      const aimR = Math.max(0, Math.min(CLIMB_ROWS - 1, climb.row + (dirR || (dirC === 0 ? -1 : 0))));
+      climb.aimCol = aimC;
+      climb.aimRow = aimR;
 
-      if (climbingUp || boosting) {
-        const climbRate = (boosting ? 320 : 165) * windSlowFactor;
-        climb.altitude = Math.min(climb.goalAltitude, climb.altitude + climbRate * dt);
-      } else if (climbingDown) {
-        climb.altitude = Math.max(0, climb.altitude - 150 * dt);
-      }
+      const boostPressed = keysDown.has("KeyZ") || keysDown.has("ShiftLeft") || keysDown.has("ShiftRight") || boostHeld;
 
-      // Simple wall-in-wall obstacle collision (blocks movement without stamina)
-      for (const b of climb.wallBlocks) {
-        const bx = climb.wallLeft + b.relX;
-        const overlapsX = climb.x + climb.w - 6 > bx && climb.x + 6 < bx + b.w;
-        const overlapsAlt = Math.abs(climb.altitude - b.alt) < 26;
-        if (overlapsX && overlapsAlt) {
-          climb.x = prevX;
-          climb.altitude = prevAlt;
-          break;
-        }
-      }
+      if (boostPressed && boostCooldown <= 0) {
+        // Z boost leaps 2 tiles in the aimed/climb direction, bridging gaps and stone blocks
+        const stepC = dirC;
+        const stepR = dirR !== 0 ? dirR : -2;
+        const targetC = Math.max(1, Math.min(CLIMB_COLS - 2, climb.col + stepC * 2));
+        const targetR = Math.max(1, Math.min(CLIMB_ROWS - 2, climb.row + stepR * (dirR !== 0 ? 2 : 1)));
 
-      // Alternate assetClimb1 / assetClimb2 while climbing/moving
-      const moving = Math.hypot(moveX, moveY) > 0.12 || boosting;
-      if (moving) {
-        climb.animTimer += dt * (boosting ? 16 : 9);
-        if (climb.animTimer >= 1) {
-          climb.animTimer = 0;
+        climb.boostTrail.unshift({ col: climb.col, row: climb.row, frame: climb.frameIndex, alpha: 0.8 });
+        climb.col = targetC;
+        climb.row = targetR;
+        climb.frameIndex = climb.frameIndex === 0 ? 1 : 0;
+        boostCooldown = 0.35;
+        stepCooldown = 0.14;
+      } else if ((dirC !== 0 || dirR !== 0) && stepCooldown <= 0) {
+        const nextC = climb.col + dirC;
+        const nextR = climb.row + dirR;
+        if (isClimbTilePassable(nextC, nextR)) {
+          climb.col = nextC;
+          climb.row = nextR;
           climb.frameIndex = climb.frameIndex === 0 ? 1 : 0;
         }
-      } else {
-        climb.frameIndex = 0;
+        stepCooldown = windSlow ? 0.36 : 0.18;
       }
 
-      if (boosting) {
-        climb.boostTrail.unshift({
-          x: climb.x,
-          altitude: climb.altitude,
-          frame: climb.frameIndex,
-          alpha: 0.65
-        });
-        if (climb.boostTrail.length > 6) climb.boostTrail.pop();
-      }
+      // Smoothly snap visual sprite to current tile
+      const snapSpeed = Math.min(1, dt * 18);
+      climb.visualCol += (climb.col - climb.visualCol) * snapSpeed;
+      climb.visualRow += (climb.row - climb.visualRow) * snapSpeed;
+      climb.cameraRow += (climb.row - climb.cameraRow) * Math.min(1, dt * 8);
+
       for (let i = climb.boostTrail.length - 1; i >= 0; i--) {
-        climb.boostTrail[i].alpha -= dt * 2.6;
+        climb.boostTrail[i].alpha -= dt * 2.5;
         if (climb.boostTrail[i].alpha <= 0) climb.boostTrail.splice(i, 1);
       }
 
-      // Falling dogs that knock the player down
+      // Falling dogs (knock player down several tiles)
       climb.fallSpawnTimer -= dt;
       if (climb.fallSpawnTimer <= 0) {
-        const fx = climb.wallLeft + 14 + Math.random() * Math.max(20, climb.wallWidth - 58);
+        const fc = 1 + Math.floor(Math.random() * (CLIMB_COLS - 2));
         climb.fallingDogs.push({
-          x: fx,
-          altitude: climb.altitude + H * 0.65,
-          vy: 290 + Math.random() * 110,
-          w: 44,
-          h: 44
+          col: fc,
+          row: Math.max(0, climb.row - 9),
+          timer: 0
         });
-        climb.fallSpawnTimer = 1.15 + Math.random() * 0.9;
+        climb.fallSpawnTimer = 1.25 + Math.random() * 0.9;
       }
 
       for (let i = climb.fallingDogs.length - 1; i >= 0; i--) {
         const fd = climb.fallingDogs[i];
-        fd.altitude -= fd.vy * dt;
-        const hitX = climb.x + climb.w - 8 > fd.x && climb.x + 8 < fd.x + fd.w;
-        const hitAlt = Math.abs(climb.altitude - fd.altitude) < 34;
-        if (hitX && hitAlt) {
-          climb.altitude = Math.max(0, climb.altitude - 220);
+        fd.timer += dt;
+        if (fd.timer >= 0.24) {
+          fd.timer = 0;
+          fd.row += 1;
+        }
+        if (fd.col === climb.col && fd.row === climb.row) {
+          climb.row = Math.min(CLIMB_ROWS - 2, climb.row + 7);
           climb.fallingDogs.splice(i, 1);
           continue;
         }
-        if (fd.altitude < climb.altitude - H * 0.7) {
-          climb.fallingDogs.splice(i, 1);
-        }
+        if (fd.row > climb.row + 10) climb.fallingDogs.splice(i, 1);
       }
 
-      // Dogs flying horizontally across the screen
+      // Flying dogs sweeping across the shaft
       climb.flySpawnTimer -= dt;
       if (climb.flySpawnTimer <= 0) {
         const fromLeft = Math.random() < 0.5;
         climb.flyingDogs.push({
-          x: fromLeft ? -50 : W + 50,
-          vx: fromLeft ? 280 + Math.random() * 120 : -(280 + Math.random() * 120),
-          altitude: climb.altitude - 120 + Math.random() * 340,
-          w: 48,
-          h: 36
+          col: fromLeft ? 0 : CLIMB_COLS - 1,
+          dir: fromLeft ? 1 : -1,
+          row: Math.max(1, Math.min(CLIMB_ROWS - 2, climb.row + (Math.floor(Math.random() * 7) - 3))),
+          timer: 0
         });
-        climb.flySpawnTimer = 1.7 + Math.random() * 1.1;
+        climb.flySpawnTimer = 1.85 + Math.random() * 1.1;
       }
 
       for (let i = climb.flyingDogs.length - 1; i >= 0; i--) {
         const hd = climb.flyingDogs[i];
-        hd.x += hd.vx * dt;
-        const hitX = climb.x + climb.w - 8 > hd.x && climb.x + 8 < hd.x + hd.w;
-        const hitAlt = Math.abs(climb.altitude - hd.altitude) < 30;
-        if (hitX && hitAlt) {
-          climb.altitude = Math.max(0, climb.altitude - 150);
+        hd.timer += dt;
+        if (hd.timer >= 0.16) {
+          hd.timer = 0;
+          hd.col += hd.dir;
+        }
+        if (hd.col === climb.col && hd.row === climb.row) {
+          climb.row = Math.min(CLIMB_ROWS - 2, climb.row + 4);
           climb.flyingDogs.splice(i, 1);
           continue;
         }
-        if (hd.x < -100 || hd.x > W + 100) {
-          climb.flyingDogs.splice(i, 1);
-        }
+        if (hd.col < -1 || hd.col > CLIMB_COLS) climb.flyingDogs.splice(i, 1);
       }
 
-      // Record movement history & spawn blue mimic dog around halfway (1800m)
-      climb.history.push({ x: climb.x, altitude: climb.altitude, facing: climb.facing });
-      if (climb.history.length > 90) climb.history.shift();
+      // Record tile history & spawn blue mimic halfway up
+      climb.history.push({ col: climb.col, row: climb.row, facing: climb.facing });
+      if (climb.history.length > 14) climb.history.shift();
 
-      if (climb.altitude >= climb.goalAltitude * 0.5) {
+      if (climb.row <= Math.floor(CLIMB_ROWS * 0.5)) {
         climb.mimicActive = true;
       }
 
       if (climb.mimicActive) {
-        const sample = climb.history[0] || { x: climb.x, altitude: climb.altitude, facing: climb.facing };
-        const centerOffset = (climb.wallLeft + climb.wallWidth * 0.5) - sample.x;
-        climb.mimicX = (climb.wallLeft + climb.wallWidth * 0.5) + centerOffset - climb.w * 0.5;
-        climb.mimicAltitude = sample.altitude;
+        const sample = climb.history[0] || { col: climb.col, row: climb.row, facing: climb.facing };
+        climb.mimicCol = Math.max(1, Math.min(CLIMB_COLS - 2, (CLIMB_COLS - 1) - sample.col));
+        climb.mimicRow = sample.row;
         climb.mimicFacing = -sample.facing;
 
-        const touchX = Math.abs(climb.x - climb.mimicX) < climb.w * 0.72;
-        const touchAlt = Math.abs(climb.altitude - climb.mimicAltitude) < climb.h * 0.72;
-        if (touchX && touchAlt) {
-          // Restart from halfway through the Dino game (500 score) with 10s spawn immunity
+        if (climb.mimicCol === climb.col && climb.mimicRow === climb.row) {
+          // Restart halfway through Dino (500 score) with 10s spawn immunity
           startDinoDog(500, 10);
           return;
         }
       }
 
-      if (climb.altitude >= climb.goalAltitude) {
+      if (climb.row <= 2) {
         gameMode = "climb_cleared";
         syncGameControlsVisibility();
       }
@@ -1850,54 +1865,77 @@
       const W = gameCanvas.width;
       const H = gameCanvas.height;
 
-      const grad = gameCtx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#141836");
-      grad.addColorStop(1, "#2d2859");
-      gameCtx.fillStyle = grad;
+      gameCtx.fillStyle = "#06060c";
       gameCtx.fillRect(0, 0, W, H);
 
-      // Climbing wall
-      gameCtx.fillStyle = "#3b3568";
-      gameCtx.fillRect(climb.wallLeft, 0, climb.wallWidth, H);
-      gameCtx.strokeStyle = "#8a7fd4";
-      gameCtx.lineWidth = 4;
-      gameCtx.strokeRect(climb.wallLeft, 0, climb.wallWidth, H);
+      const boardW = CLIMB_COLS * TILE_SIZE;
+      const boardX = Math.round((W - boardW) / 2);
+      const boardY = Math.round(H * 0.56 - climb.cameraRow * TILE_SIZE);
 
-      // Simple walls inside the wall
-      for (const b of climb.wallBlocks) {
-        const dy = climb.y + (climb.altitude - b.alt) * 1.2;
-        if (dy > -60 && dy < H + 60) {
-          gameCtx.fillStyle = "#1d1938";
-          gameCtx.fillRect(climb.wallLeft + b.relX, dy - b.h / 2, b.w, b.h);
-          gameCtx.strokeStyle = "#9d92e8";
-          gameCtx.lineWidth = 2;
-          gameCtx.strokeRect(climb.wallLeft + b.relX, dy - b.h / 2, b.w, b.h);
+      // Draw tiled wall (Chapter 4 dark stone shaft + gaps)
+      for (let r = 0; r < CLIMB_ROWS; r++) {
+        const py = boardY + r * TILE_SIZE;
+        if (py < -TILE_SIZE || py > H + TILE_SIZE) continue;
+        for (let c = 0; c < CLIMB_COLS; c++) {
+          const px = boardX + c * TILE_SIZE;
+          const t = climb.grid[r][c];
+          if (t === 1) {
+            gameCtx.fillStyle = "#2b284b";
+            gameCtx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+            gameCtx.fillStyle = "#524c86";
+            gameCtx.fillRect(px + 8, py + 12, TILE_SIZE - 16, 10);
+          } else if (t === 2) {
+            gameCtx.fillStyle = "#141224";
+            gameCtx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            gameCtx.strokeStyle = "#6f66b5";
+            gameCtx.lineWidth = 2;
+            gameCtx.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          }
         }
       }
 
+      // Target tile preview (yellow box + dashed guide lines)
+      const curPx = boardX + climb.visualCol * TILE_SIZE;
+      const curPy = boardY + climb.visualRow * TILE_SIZE;
+      const aimPx = boardX + climb.aimCol * TILE_SIZE;
+      const aimPy = boardY + climb.aimRow * TILE_SIZE;
+
+      gameCtx.save();
+      gameCtx.strokeStyle = "#ffd43b";
+      gameCtx.lineWidth = 3;
+      gameCtx.strokeRect(aimPx + 3, aimPy + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+      gameCtx.setLineDash([5, 5]);
+      gameCtx.beginPath();
+      gameCtx.moveTo(curPx + TILE_SIZE / 2, curPy + TILE_SIZE / 2);
+      gameCtx.lineTo(aimPx + TILE_SIZE / 2, aimPy + TILE_SIZE / 2);
+      gameCtx.stroke();
+      gameCtx.restore();
+
       // Falling dogs
       for (const fd of climb.fallingDogs) {
-        const dy = climb.y + (climb.altitude - fd.altitude) * 1.2;
-        if (dy > -80 && dy < H + 80 && dogSprite.complete && dogSprite.naturalWidth > 0) {
+        const fx = boardX + fd.col * TILE_SIZE;
+        const fy = boardY + fd.row * TILE_SIZE;
+        if (dogSprite.complete && dogSprite.naturalWidth > 0) {
           gameCtx.save();
-          gameCtx.translate(fd.x + fd.w / 2, dy + fd.h / 2);
+          gameCtx.translate(fx + TILE_SIZE / 2, fy + TILE_SIZE / 2);
           gameCtx.rotate(Math.PI);
-          gameCtx.drawImage(dogSprite, -fd.w / 2, -fd.h / 2, fd.w, fd.h);
+          gameCtx.drawImage(dogSprite, 4, 4, TILE_SIZE - 8, TILE_SIZE - 8);
           gameCtx.restore();
         }
       }
 
-      // Flying dogs across the screen
+      // Flying dogs
       for (const hd of climb.flyingDogs) {
-        const dy = climb.y + (climb.altitude - hd.altitude) * 1.2;
-        if (dy > -80 && dy < H + 80 && dogSprite.complete && dogSprite.naturalWidth > 0) {
+        const hx = boardX + hd.col * TILE_SIZE;
+        const hy = boardY + hd.row * TILE_SIZE;
+        if (dogSprite.complete && dogSprite.naturalWidth > 0) {
           gameCtx.save();
-          if (hd.vx < 0) {
-            gameCtx.translate(hd.x + hd.w, dy);
+          if (hd.dir < 0) {
+            gameCtx.translate(hx + TILE_SIZE, hy);
             gameCtx.scale(-1, 1);
-            gameCtx.drawImage(dogSprite, 0, 0, hd.w, hd.h);
+            gameCtx.drawImage(dogSprite, 4, 4, TILE_SIZE - 8, TILE_SIZE - 8);
           } else {
-            gameCtx.drawImage(dogSprite, hd.x, dy, hd.w, hd.h);
+            gameCtx.drawImage(dogSprite, hx + 4, hy + 4, TILE_SIZE - 8, TILE_SIZE - 8);
           }
           gameCtx.restore();
         }
@@ -1909,53 +1947,54 @@
 
       // Boost afterimages
       for (const t of climb.boostTrail) {
-        const ty = climb.y + (climb.altitude - t.altitude) * 1.2 + 12;
+        const tx = boardX + t.col * TILE_SIZE;
+        const ty = boardY + t.row * TILE_SIZE;
         if (activeSprite.complete && activeSprite.naturalWidth > 0) {
           gameCtx.save();
           gameCtx.globalAlpha = Math.max(0, t.alpha);
-          gameCtx.drawImage(activeSprite, t.x, ty, climb.w, climb.h);
+          gameCtx.drawImage(activeSprite, tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
           gameCtx.restore();
         }
       }
 
       // Blue mimic dog
       if (climb.mimicActive) {
-        const my = climb.y + (climb.altitude - climb.mimicAltitude) * 1.2;
-        if (my > -100 && my < H + 100) {
-          gameCtx.save();
-          if (climb.mimicFacing < 0) {
-            gameCtx.translate(climb.mimicX + climb.w, my);
-            gameCtx.scale(-1, 1);
-          } else {
-            gameCtx.translate(climb.mimicX, my);
-          }
-          if (blueClimbReady) {
-            gameCtx.drawImage(blueClimbCanvas, 0, 0, climb.w, climb.h);
-          } else if (activeSprite.complete && activeSprite.naturalWidth > 0) {
-            gameCtx.drawImage(activeSprite, 0, 0, climb.w, climb.h);
-          }
-          gameCtx.restore();
+        const mx = boardX + climb.mimicCol * TILE_SIZE;
+        const my = boardY + climb.mimicRow * TILE_SIZE;
+        gameCtx.save();
+        if (climb.mimicFacing < 0) {
+          gameCtx.translate(mx + TILE_SIZE, my);
+          gameCtx.scale(-1, 1);
+        } else {
+          gameCtx.translate(mx, my);
         }
+        if (blueClimbReady) {
+          gameCtx.drawImage(blueClimbCanvas, 2, 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        } else if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+          gameCtx.drawImage(activeSprite, 2, 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        }
+        gameCtx.restore();
       }
 
       // Player dog sprite
       if (activeSprite.complete && activeSprite.naturalWidth > 0) {
         gameCtx.save();
         if (climb.facing < 0) {
-          gameCtx.translate(climb.x + climb.w, climb.y);
+          gameCtx.translate(curPx + TILE_SIZE, curPy);
           gameCtx.scale(-1, 1);
-          gameCtx.drawImage(activeSprite, 0, 0, climb.w, climb.h);
+          gameCtx.drawImage(activeSprite, 2, 2, TILE_SIZE - 4, TILE_SIZE - 4);
         } else {
-          gameCtx.drawImage(activeSprite, climb.x, climb.y, climb.w, climb.h);
+          gameCtx.drawImage(activeSprite, curPx + 2, curPy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
         }
         gameCtx.restore();
       }
 
-      // Altitude HUD
+      // HUD
+      const remaining = Math.max(0, climb.row - 2);
       gameCtx.fillStyle = "#ffffff";
       gameCtx.font = "bold 20px monospace";
       gameCtx.textAlign = "left";
-      gameCtx.fillText(`${Math.floor(climb.altitude)}m / ${climb.goalAltitude}m`, 18, 36);
+      gameCtx.fillText(`TILES LEFT: ${remaining}`, 18, 36);
 
       if (climb.gustActiveTimer > 0) {
         gameCtx.textAlign = "center";
@@ -1965,7 +2004,7 @@
       }
 
       if (gameMode === "climb_cleared") {
-        gameCtx.fillStyle = "rgba(0, 0, 0, 0.72)";
+        gameCtx.fillStyle = "rgba(0, 0, 0, 0.78)";
         gameCtx.fillRect(0, 0, W, H);
         gameCtx.fillStyle = "#ffe066";
         gameCtx.textAlign = "center";
