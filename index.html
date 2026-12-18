@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Uncatron Countdown</title>
   <style>
     @font-face {
@@ -49,6 +49,15 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
 
     body {
@@ -135,6 +144,7 @@
       image-rendering: pixelated;
       pointer-events: auto;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .egg-badge.visible {
@@ -205,6 +215,7 @@
       background-color: #000000;
       z-index: 10000;
       display: none;
+      touch-action: manipulation;
     }
 
     .egg-blackout.active {
@@ -249,36 +260,19 @@
       transform-origin: center bottom;
       animation: dogDance 1.6s ease-in-out infinite;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     @keyframes dogDance {
-      0% {
-        transform: scaleX(1) scaleY(1);
-      }
-      12% {
-        transform: scaleX(1.14) scaleY(0.76);
-      }
-      24% {
-        transform: scaleX(0.94) scaleY(1.12);
-      }
-      36% {
-        transform: scaleX(1) scaleY(1);
-      }
-      48% {
-        transform: scaleX(-1) scaleY(1);
-      }
-      60% {
-        transform: scaleX(-1.14) scaleY(0.76);
-      }
-      72% {
-        transform: scaleX(-0.94) scaleY(1.12);
-      }
-      84% {
-        transform: scaleX(-1) scaleY(1);
-      }
-      100% {
-        transform: scaleX(1) scaleY(1);
-      }
+      0% { transform: scaleX(1) scaleY(1); }
+      12% { transform: scaleX(1.14) scaleY(0.76); }
+      24% { transform: scaleX(0.94) scaleY(1.12); }
+      36% { transform: scaleX(1) scaleY(1); }
+      48% { transform: scaleX(-1) scaleY(1); }
+      60% { transform: scaleX(-1.14) scaleY(0.76); }
+      72% { transform: scaleX(-0.94) scaleY(1.12); }
+      84% { transform: scaleX(-1) scaleY(1); }
+      100% { transform: scaleX(1) scaleY(1); }
     }
 
     .time-unit {
@@ -333,6 +327,7 @@
       font-family: "OpenDyslexic", sans-serif;
       font-size: 0.9rem;
       cursor: pointer;
+      touch-action: manipulation;
       transition: background-color 0.2s ease, color 0.2s ease, border-color 0.25s ease;
     }
 
@@ -416,15 +411,9 @@
     }
 
     @keyframes pulse {
-      0% {
-        box-shadow: 0 0 0 0 rgba(217, 4, 41, 0.7);
-      }
-      70% {
-        box-shadow: 0 0 0 8px rgba(217, 4, 41, 0);
-      }
-      100% {
-        box-shadow: 0 0 0 0 rgba(217, 4, 41, 0);
-      }
+      0% { box-shadow: 0 0 0 0 rgba(217, 4, 41, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(217, 4, 41, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(217, 4, 41, 0); }
     }
 
     /* Secret Overlay */
@@ -437,6 +426,7 @@
       align-items: center;
       justify-content: center;
       cursor: default;
+      touch-action: none;
     }
 
     .secret-overlay.active {
@@ -464,8 +454,10 @@
       inset: 0;
       z-index: 9500;
       display: none;
-      touch-action: manipulation;
+      touch-action: none;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .game-overlay.active {
@@ -476,6 +468,7 @@
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     .game-exit-btn {
@@ -491,6 +484,7 @@
       font-family: "OpenDyslexic", sans-serif;
       font-size: 0.85rem;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .game-exit-btn:hover {
@@ -500,23 +494,77 @@
 
     .game-duck-btn {
       position: fixed;
-      bottom: 18px;
-      right: 18px;
+      bottom: 22px;
+      right: 22px;
       z-index: 9600;
       display: none;
-      background: rgba(83, 83, 83, 0.85);
-      color: #ffffff;
-      border: 2px solid #ffffff;
-      border-radius: 10px;
-      padding: 0.6rem 1.1rem;
-      font-family: "OpenDyslexic", sans-serif;
-      font-size: 0.9rem;
+      width: 78px;
+      height: 78px;
+      border-radius: 999px;
+      background: rgba(83, 83, 83, 0.75);
+      border: 3px solid rgba(255, 255, 255, 0.85);
       cursor: pointer;
       touch-action: none;
     }
 
     .game-duck-btn.visible {
       display: block;
+    }
+
+    /* Climb Mobile Controls (No text inside buttons) */
+    .climb-joystick-zone {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      width: 126px;
+      height: 126px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      z-index: 9600;
+      display: none;
+      touch-action: none;
+    }
+
+    .climb-joystick-zone.visible {
+      display: block;
+    }
+
+    .climb-joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 50px;
+      height: 50px;
+      margin-left: -25px;
+      margin-top: -25px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 2px solid rgba(20, 20, 20, 0.5);
+      pointer-events: none;
+    }
+
+    .climb-boost-btn {
+      position: fixed;
+      right: 24px;
+      bottom: 36px;
+      width: 88px;
+      height: 88px;
+      border-radius: 999px;
+      background: rgba(255, 214, 70, 0.35);
+      border: 3px solid rgba(255, 232, 130, 0.9);
+      z-index: 9600;
+      display: none;
+      touch-action: none;
+    }
+
+    .climb-boost-btn.visible {
+      display: block;
+    }
+
+    .climb-boost-btn.active {
+      background: rgba(255, 214, 70, 0.78);
+      transform: scale(0.95);
     }
 
     .finished {
@@ -526,12 +574,8 @@
     }
 
     @media (max-width: 480px) {
-      .colon {
-        display: none;
-      }
-      .timer-box {
-        gap: 0.9rem;
-      }
+      .colon { display: none; }
+      .timer-box { gap: 0.9rem; }
     }
   </style>
 </head>
@@ -549,7 +593,7 @@
     </div>
 
     <div class="timer-wrapper">
-      <img id="egg-badge" class="egg-badge" src="./asset8.png" alt="" />
+      <img id="egg-badge" class="egg-badge" src="./asset8.png" alt="" draggable="false" />
       <div class="timer-box" id="timer">
         <div class="time-unit hidden" id="years-unit">
           <span class="num" id="years">00</span>
@@ -635,10 +679,25 @@
   <div class="game-overlay" id="game-overlay" aria-hidden="true">
     <canvas id="dog-game-canvas"></canvas>
     <button class="game-exit-btn" id="game-exit-btn" type="button">Exit</button>
-    <button class="game-duck-btn" id="game-duck-btn" type="button">Duck</button>
+    <button class="game-duck-btn" id="game-duck-btn" type="button" aria-label="Duck"></button>
+    <div class="climb-joystick-zone" id="climb-joystick-zone" aria-hidden="true">
+      <div class="climb-joystick-knob" id="climb-joystick-knob"></div>
+    </div>
+    <button class="climb-boost-btn" id="climb-boost-btn" type="button" aria-label="Boost"></button>
   </div>
 
   <script>
+    // Prevent iOS Safari pinch / double-tap zoom gestures
+    document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+    let lastTouchEndTime = 0;
+    document.addEventListener("touchend", (e) => {
+      const now = Date.now();
+      if (now - lastTouchEndTime <= 280) {
+        e.preventDefault();
+      }
+      lastTouchEndTime = now;
+    }, { passive: false });
+
     // Top link 2% roll every 10 seconds
     const topCreatorLink = document.getElementById("top-creator-link");
     const altCreatorNames = [
@@ -699,9 +758,9 @@
       timerBox.innerHTML = `
         <div class="dog-mode-display">
           <div class="dog-mode-row">
-            <img class="dog-img" src="./asset10.PNG" alt="dog" title="Click me!" />
+            <img class="dog-img" src="./asset10.PNG" alt="dog" draggable="false" />
             <span class="num" id="dog-years-num">0.00</span>
-            <img class="dog-img" src="./asset10.PNG" alt="dog" title="Click me!" />
+            <img class="dog-img" src="./asset10.PNG" alt="dog" draggable="false" />
           </div>
           <span class="unit-label">Dog Years</span>
         </div>
@@ -754,7 +813,8 @@
       eggBadge.classList.add("visible");
     }
 
-    eggBadge.addEventListener("click", () => {
+    eggBadge.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
       if (soloEggActive) {
         postFallTaps++;
         if (postFallTaps >= 20) {
@@ -848,7 +908,8 @@
 
     secretOverlay.addEventListener("click", closeSecretEgg);
 
-    themeBtn.addEventListener("click", () => {
+    themeBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
       const isDark = document.body.classList.toggle("dark-mode");
       themeBtn.textContent = isDark ? "Light Mode" : "Dark Mode";
       localStorage.setItem("theme", isDark ? "dark" : "light");
@@ -961,23 +1022,62 @@
     setInterval(checkLiveStatus, 60000);
 
     // =========================================================================
-    // FLAPPY DOG -> CHROME DINO DOG MINIGAME
+    // FLAPPY DOG -> CHROME DINO DOG -> DELTARUNE CH.4 CLIMB MINIGAME
     // =========================================================================
     const gameOverlay = document.getElementById("game-overlay");
     const gameCanvas = document.getElementById("dog-game-canvas");
     const gameCtx = gameCanvas.getContext("2d");
     const gameExitBtn = document.getElementById("game-exit-btn");
     const gameDuckBtn = document.getElementById("game-duck-btn");
+    const climbJoyZone = document.getElementById("climb-joystick-zone");
+    const climbJoyKnob = document.getElementById("climb-joystick-knob");
+    const climbBoostBtn = document.getElementById("climb-boost-btn");
 
     const dogSprite = new Image();
     dogSprite.src = "./asset10.PNG";
+
+    const climbSprite1 = new Image();
+    climbSprite1.src = "./assetClimb1.PNG";
+
+    const climbSprite2 = new Image();
+    climbSprite2.src = "./assetClimb2.PNG";
+
+    // Offscreen blue-tinted sprite for the mimic dog
+    const blueClimbCanvas = document.createElement("canvas");
+    const blueClimbCtx = blueClimbCanvas.getContext("2d");
+    let blueClimbReady = false;
+
+    function buildBlueClimbSprite(srcImg) {
+      if (!srcImg.complete || srcImg.naturalWidth === 0) return;
+      blueClimbCanvas.width = srcImg.naturalWidth;
+      blueClimbCanvas.height = srcImg.naturalHeight;
+      blueClimbCtx.clearRect(0, 0, blueClimbCanvas.width, blueClimbCanvas.height);
+      blueClimbCtx.drawImage(srcImg, 0, 0);
+      blueClimbCtx.globalCompositeOperation = "source-atop";
+      blueClimbCtx.fillStyle = "rgba(40, 145, 255, 0.72)";
+      blueClimbCtx.fillRect(0, 0, blueClimbCanvas.width, blueClimbCanvas.height);
+      blueClimbCtx.globalCompositeOperation = "source-over";
+      blueClimbReady = true;
+    }
+
+    climbSprite1.addEventListener("load", () => buildBlueClimbSprite(climbSprite1));
+    dogSprite.addEventListener("load", () => {
+      if (!climbSprite1.complete || climbSprite1.naturalWidth === 0) {
+        buildBlueClimbSprite(dogSprite);
+      }
+    });
 
     let gameActive = false;
     let gameRafId = null;
     let lastFrameTime = 0;
 
-    // Modes: "flappy" | "flappy_gameover" | "dino" | "dino_gameover" | "score2000"
+    // Modes: "flappy" | "flappy_gameover" | "dino" | "dino_gameover" | "climb" | "climb_cleared"
     let gameMode = "flappy";
+
+    const keysDown = new Set();
+    let boostHeld = false;
+    let joyPointerId = null;
+    let joyVector = { x: 0, y: 0 };
 
     // Flappy Dog state
     let flappy = {
@@ -1010,8 +1110,49 @@
       highScore: Number(localStorage.getItem("uncatron_dog_dino_hi") || 0),
       obstacles: [],
       spawnTimer: 1.0,
-      groundOffset: 0
+      groundOffset: 0,
+      immunityTimer: 0
     };
+
+    // Simple, large Deltarune Ch.4-inspired Climb state (no stamina meter)
+    let climb = {
+      wallLeft: 0,
+      wallWidth: 0,
+      x: 0,
+      y: 0,
+      w: 52,
+      h: 56,
+      altitude: 0,
+      goalAltitude: 3600,
+      animTimer: 0,
+      frameIndex: 0,
+      facing: 1,
+      boostTrail: [],
+      wallBlocks: [],
+      fallingDogs: [],
+      flyingDogs: [],
+      fallSpawnTimer: 1.2,
+      flySpawnTimer: 1.9,
+      gustTimer: 3.0,
+      gustActiveTimer: 0,
+      history: [],
+      mimicActive: false,
+      mimicX: 0,
+      mimicAltitude: 0,
+      mimicFacing: 1
+    };
+
+    function syncGameControlsVisibility() {
+      gameDuckBtn.classList.toggle("visible", gameActive && gameMode === "dino");
+      const showClimb = gameActive && gameMode === "climb";
+      climbJoyZone.classList.toggle("visible", showClimb);
+      climbBoostBtn.classList.toggle("visible", showClimb);
+      if (!showClimb) {
+        resetJoystick();
+        boostHeld = false;
+        climbBoostBtn.classList.remove("active");
+      }
+    }
 
     function resizeGameCanvas() {
       gameCanvas.width = window.innerWidth;
@@ -1022,6 +1163,12 @@
       if (dino.grounded) {
         dino.y = dino.groundY - (dino.ducking ? 28 : dino.h);
       }
+      const prevWallWidth = climb.wallWidth || 460;
+      climb.wallWidth = Math.min(540, Math.max(280, Math.round(gameCanvas.width * 0.68)));
+      climb.wallLeft = Math.round((gameCanvas.width - climb.wallWidth) / 2);
+      const rel = Math.max(0, Math.min(1, (climb.x - (gameCanvas.width / 2 - prevWallWidth / 2)) / prevWallWidth));
+      climb.x = climb.wallLeft + rel * (climb.wallWidth - climb.w);
+      climb.y = Math.round(gameCanvas.height * 0.62);
     }
 
     window.addEventListener("resize", () => {
@@ -1043,14 +1190,15 @@
       gameActive = false;
       gameOverlay.classList.remove("active");
       gameOverlay.setAttribute("aria-hidden", "true");
-      gameDuckBtn.classList.remove("visible");
       dino.ducking = false;
+      keysDown.clear();
+      syncGameControlsVisibility();
       cancelAnimationFrame(gameRafId);
     }
 
     function startFlappyDog() {
       gameMode = "flappy";
-      gameDuckBtn.classList.remove("visible");
+      syncGameControlsVisibility();
       flappy.y = gameCanvas.height * 0.45;
       flappy.vy = 0;
       flappy.pipes = [];
@@ -1058,30 +1206,63 @@
       flappy.score = 0;
     }
 
-    function startDinoDog() {
+    function startDinoDog(startScore = 0, immunitySeconds = 0) {
       gameMode = "dino";
-      gameDuckBtn.classList.add("visible");
+      syncGameControlsVisibility();
       dino.groundY = Math.round(gameCanvas.height * 0.68);
       dino.h = 48;
       dino.y = dino.groundY - dino.h;
       dino.vy = 0;
       dino.grounded = true;
       dino.ducking = false;
-      dino.speed = 380;
-      dino.score = 0;
+      dino.speed = 380 + startScore * 0.14;
+      dino.score = startScore;
       dino.obstacles = [];
-      dino.spawnTimer = 1.1;
+      dino.spawnTimer = immunitySeconds > 0 ? immunitySeconds : 1.1;
       dino.groundOffset = 0;
+      dino.immunityTimer = immunitySeconds;
     }
 
-    // Hook for your special 2000-score request!
-    function triggerScore2000Event() {
-      gameMode = "score2000";
-      gameDuckBtn.classList.remove("visible");
-      if (2000 > dino.highScore) {
-        dino.highScore = 2000;
+    function generateClimbWallBlocks() {
+      climb.wallBlocks = [];
+      for (let alt = 240; alt < climb.goalAltitude - 120; alt += 260) {
+        const w = Math.max(70, Math.round(climb.wallWidth * (0.28 + Math.random() * 0.2)));
+        const side = Math.random() < 0.5 ? "left" : "right";
+        const relX = side === "left" ? 0 : climb.wallWidth - w;
+        climb.wallBlocks.push({ alt, relX, w, h: 36 });
+      }
+    }
+
+    function startClimbGame() {
+      gameMode = "climb";
+      syncGameControlsVisibility();
+      resizeGameCanvas();
+      climb.altitude = 0;
+      climb.animTimer = 0;
+      climb.frameIndex = 0;
+      climb.boostTrail = [];
+      climb.fallingDogs = [];
+      climb.flyingDogs = [];
+      climb.fallSpawnTimer = 1.1;
+      climb.flySpawnTimer = 1.8;
+      climb.gustTimer = 2.8;
+      climb.gustActiveTimer = 0;
+      climb.history = [];
+      climb.mimicActive = false;
+      climb.x = climb.wallLeft + climb.wallWidth * 0.5 - climb.w * 0.5;
+      climb.y = Math.round(gameCanvas.height * 0.62);
+      climb.mimicX = climb.x;
+      climb.mimicAltitude = 0;
+      climb.mimicFacing = 1;
+      generateClimbWallBlocks();
+    }
+
+    function triggerScore1000Event() {
+      if (1000 > dino.highScore) {
+        dino.highScore = 1000;
         localStorage.setItem("uncatron_dog_dino_hi", String(dino.highScore));
       }
+      startClimbGame();
     }
 
     function handleGameAction() {
@@ -1097,65 +1278,124 @@
           dino.ducking = false;
         }
       } else if (gameMode === "dino_gameover") {
-        startDinoDog();
-      } else if (gameMode === "score2000") {
-        startDinoDog();
+        startDinoDog(0, 0);
+      } else if (gameMode === "climb_cleared") {
+        startClimbGame();
       }
     }
 
-    gameExitBtn.addEventListener("click", (e) => {
+    function resetJoystick() {
+      joyPointerId = null;
+      joyVector.x = 0;
+      joyVector.y = 0;
+      climbJoyKnob.style.transform = "translate(0px, 0px)";
+    }
+
+    function updateJoystickFromClient(clientX, clientY) {
+      const rect = climbJoyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.38;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR && dist > 0) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyVector.x = dx / maxR;
+      joyVector.y = dy / maxR;
+      climbJoyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+
+    climbJoyZone.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      climbJoyZone.setPointerCapture(e.pointerId);
+      updateJoystickFromClient(e.clientX, e.clientY);
+    });
+
+    climbJoyZone.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoystickFromClient(e.clientX, e.clientY);
+    });
+
+    climbJoyZone.addEventListener("pointerup", (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+    climbJoyZone.addEventListener("pointercancel", resetJoystick);
+
+    climbBoostBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      boostHeld = true;
+      climbBoostBtn.classList.add("active");
+    });
+    const releaseBoost = () => {
+      boostHeld = false;
+      climbBoostBtn.classList.remove("active");
+    };
+    climbBoostBtn.addEventListener("pointerup", releaseBoost);
+    climbBoostBtn.addEventListener("pointercancel", releaseBoost);
+    climbBoostBtn.addEventListener("pointerleave", releaseBoost);
+
+    gameExitBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
       e.stopPropagation();
       closeDogGame();
     });
 
     gameOverlay.addEventListener("pointerdown", (e) => {
-      if (e.target === gameExitBtn || e.target === gameDuckBtn) return;
+      if (e.target === gameExitBtn || e.target === gameDuckBtn || e.target === climbBoostBtn || climbJoyZone.contains(e.target)) return;
+      if (gameMode === "climb") return;
+      e.preventDefault();
       handleGameAction();
     });
 
     gameDuckBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
       e.stopPropagation();
       if (gameMode === "dino") dino.ducking = true;
     });
     gameDuckBtn.addEventListener("pointerup", (e) => {
+      e.preventDefault();
       e.stopPropagation();
       dino.ducking = false;
     });
-    gameDuckBtn.addEventListener("pointerleave", () => {
-      dino.ducking = false;
-    });
+    gameDuckBtn.addEventListener("pointercancel", () => { dino.ducking = false; });
 
     window.addEventListener("keydown", (e) => {
       if (!gameActive) return;
+      keysDown.add(e.code);
       if (e.code === "Space" || e.code === "ArrowUp") {
+        if (gameMode !== "climb") {
+          e.preventDefault();
+          handleGameAction();
+        }
+      } else if (e.code === "ArrowDown" && gameMode === "dino") {
         e.preventDefault();
-        handleGameAction();
-      } else if (e.code === "ArrowDown") {
-        e.preventDefault();
-        if (gameMode === "dino") dino.ducking = true;
+        dino.ducking = true;
       } else if (e.code === "Escape") {
         closeDogGame();
       }
     });
 
     window.addEventListener("keyup", (e) => {
+      keysDown.delete(e.code);
       if (e.code === "ArrowDown") {
         dino.ducking = false;
       }
     });
 
     function drawDogCactus(ctx, x, groundY, w, h) {
-      // Built out of the single dog image to look like a cactus
       const trunkW = w * 0.44;
       const trunkX = x + (w - trunkW) / 2;
       const armW = w * 0.34;
       const armH = h * 0.42;
-
-      // Center trunk
       ctx.drawImage(dogSprite, trunkX, groundY - h, trunkW, h);
-      // Left arm
       ctx.drawImage(dogSprite, x, groundY - h * 0.72, armW, armH);
-      // Right arm
       ctx.drawImage(dogSprite, x + w - armW, groundY - h * 0.58, armW, armH * 0.9);
     }
 
@@ -1174,13 +1414,7 @@
         const minTop = 55;
         const maxTop = Math.max(minTop + 40, H - gap - 55);
         const topH = minTop + Math.random() * (maxTop - minTop);
-        flappy.pipes.push({
-          x: W + 20,
-          w: pipeW,
-          topH,
-          gap,
-          passed: false
-        });
+        flappy.pipes.push({ x: W + 20, w: pipeW, topH, gap, passed: false });
         flappy.spawnTimer = 1.65;
       }
 
@@ -1189,17 +1423,15 @@
         const p = flappy.pipes[i];
         p.x -= pipeSpeed * dt;
 
-        // Check pipe passed
         if (!p.passed && p.x + p.w < flappy.x) {
           p.passed = true;
           flappy.score++;
           if (flappy.score >= 20) {
-            startDinoDog();
+            startDinoDog(0, 0);
             return;
           }
         }
 
-        // Collision check
         const hitX = flappy.x + flappy.w - pad > p.x && flappy.x + pad < p.x + p.w;
         const hitY = flappy.y + pad < p.topH || flappy.y + flappy.h - pad > p.topH + p.gap;
         if (hitX && hitY) {
@@ -1207,9 +1439,7 @@
           return;
         }
 
-        if (p.x + p.w < -40) {
-          flappy.pipes.splice(i, 1);
-        }
+        if (p.x + p.w < -40) flappy.pipes.splice(i, 1);
       }
 
       if (flappy.y < 0 || flappy.y + flappy.h > H) {
@@ -1221,24 +1451,19 @@
       const W = gameCanvas.width;
       const H = gameCanvas.height;
 
-      // Blue background
       gameCtx.fillStyle = "#3aa0ff";
       gameCtx.fillRect(0, 0, W, H);
 
-      // Stretched dog pipes
       for (const p of flappy.pipes) {
         if (dogSprite.complete && dogSprite.naturalWidth > 0) {
-          // Top pipe (upside down stretched dog)
           gameCtx.save();
           gameCtx.translate(p.x + p.w / 2, p.topH / 2);
           gameCtx.scale(1, -1);
           gameCtx.drawImage(dogSprite, -p.w / 2, -p.topH / 2, p.w, p.topH);
           gameCtx.restore();
 
-          // Bottom pipe (stretched dog)
           const bottomY = p.topH + p.gap;
-          const bottomH = H - bottomY;
-          gameCtx.drawImage(dogSprite, p.x, bottomY, p.w, bottomH);
+          gameCtx.drawImage(dogSprite, p.x, bottomY, p.w, H - bottomY);
         } else {
           gameCtx.fillStyle = "#ffffff";
           gameCtx.fillRect(p.x, 0, p.w, p.topH);
@@ -1246,7 +1471,6 @@
         }
       }
 
-      // Player dog
       if (dogSprite.complete && dogSprite.naturalWidth > 0) {
         const tilt = Math.max(-0.5, Math.min(0.65, flappy.vy / 650));
         gameCtx.save();
@@ -1254,12 +1478,8 @@
         gameCtx.rotate(tilt);
         gameCtx.drawImage(dogSprite, -flappy.w / 2, -flappy.h / 2, flappy.w, flappy.h);
         gameCtx.restore();
-      } else {
-        gameCtx.fillStyle = "#ffd166";
-        gameCtx.fillRect(flappy.x, flappy.y, flappy.w, flappy.h);
       }
 
-      // Pipe counter HUD
       gameCtx.fillStyle = "#ffffff";
       gameCtx.strokeStyle = "#0b3d6b";
       gameCtx.lineWidth = 4;
@@ -1283,16 +1503,18 @@
     function updateDino(dt) {
       const W = gameCanvas.width;
 
-      // Score ticks like Chrome Dino (about 10 points per second, faster as speed rises)
+      if (dino.immunityTimer > 0) {
+        dino.immunityTimer = Math.max(0, dino.immunityTimer - dt);
+      }
+
       dino.speed = Math.min(760, 380 + dino.score * 0.14);
       dino.score += dt * (dino.speed / 38);
-      if (Math.floor(dino.score) >= 2000) {
-        dino.score = 2000;
-        triggerScore2000Event();
+      if (Math.floor(dino.score) >= 1000) {
+        dino.score = 1000;
+        triggerScore1000Event();
         return;
       }
 
-      // Player physics
       const curH = dino.ducking && dino.grounded ? 28 : dino.h;
       if (!dino.grounded) {
         dino.vy += dino.gravity * dt;
@@ -1308,36 +1530,37 @@
 
       dino.groundOffset = (dino.groundOffset + dino.speed * dt) % 40;
 
-      // Spawn obstacles (dog cactus or flying dog with trail)
-      dino.spawnTimer -= dt;
-      if (dino.spawnTimer <= 0) {
-        const spawnFlyer = dino.score > 120 && Math.random() < 0.35;
-        if (spawnFlyer) {
-          const flyOffsets = [32, 66, 98];
-          const offset = flyOffsets[Math.floor(Math.random() * flyOffsets.length)];
-          dino.obstacles.push({
-            type: "flyer",
-            x: W + 30,
-            y: dino.groundY - offset - 34,
-            w: 44,
-            h: 34,
-            trail: []
-          });
-        } else {
-          const cactusH = 48 + Math.random() * 22;
-          dino.obstacles.push({
-            type: "cactus",
-            x: W + 30,
-            y: dino.groundY - cactusH,
-            w: 50,
-            h: cactusH
-          });
+      // No obstacles spawn while immunityTimer > 0
+      if (dino.immunityTimer <= 0) {
+        dino.spawnTimer -= dt;
+        if (dino.spawnTimer <= 0) {
+          const spawnFlyer = dino.score > 120 && Math.random() < 0.35;
+          if (spawnFlyer) {
+            const flyOffsets = [32, 66, 98];
+            const offset = flyOffsets[Math.floor(Math.random() * flyOffsets.length)];
+            dino.obstacles.push({
+              type: "flyer",
+              x: W + 30,
+              y: dino.groundY - offset - 34,
+              w: 44,
+              h: 34,
+              trail: []
+            });
+          } else {
+            const cactusH = 48 + Math.random() * 22;
+            dino.obstacles.push({
+              type: "cactus",
+              x: W + 30,
+              y: dino.groundY - cactusH,
+              w: 50,
+              h: cactusH
+            });
+          }
+          const minGap = Math.max(0.72, 1.45 - dino.score * 0.0003);
+          dino.spawnTimer = minGap + Math.random() * 0.7;
         }
-        const minGap = Math.max(0.72, 1.45 - dino.score * 0.0003);
-        dino.spawnTimer = minGap + Math.random() * 0.7;
       }
 
-      // Move obstacles & check collisions
       const px = dino.x + 8;
       const py = dino.y + 6;
       const pw = dino.w - 16;
@@ -1357,7 +1580,7 @@
         const ow = o.w - 12;
         const oh = o.h - 10;
 
-        if (px < ox + ow && px + pw > ox && py < oy + oh && py + ph > oy) {
+        if (dino.immunityTimer <= 0 && px < ox + ow && px + pw > ox && py < oy + oh && py + ph > oy) {
           if (Math.floor(dino.score) > dino.highScore) {
             dino.highScore = Math.floor(dino.score);
             localStorage.setItem("uncatron_dog_dino_hi", String(dino.highScore));
@@ -1366,9 +1589,7 @@
           return;
         }
 
-        if (o.x + o.w < -120) {
-          dino.obstacles.splice(i, 1);
-        }
+        if (o.x + o.w < -120) dino.obstacles.splice(i, 1);
       }
     }
 
@@ -1376,11 +1597,9 @@
       const W = gameCanvas.width;
       const H = gameCanvas.height;
 
-      // Chrome Dino offline background
       gameCtx.fillStyle = "#f7f7f7";
       gameCtx.fillRect(0, 0, W, H);
 
-      // Ground line & pebbles
       gameCtx.strokeStyle = "#535353";
       gameCtx.lineWidth = 2;
       gameCtx.beginPath();
@@ -1394,17 +1613,12 @@
         gameCtx.fillRect(x + 22, dino.groundY + 14, 4, 2);
       }
 
-      // Obstacles
       for (const o of dino.obstacles) {
         if (o.type === "cactus") {
           if (dogSprite.complete && dogSprite.naturalWidth > 0) {
             drawDogCactus(gameCtx, o.x, dino.groundY, o.w, o.h);
-          } else {
-            gameCtx.fillStyle = "#535353";
-            gameCtx.fillRect(o.x, o.y, o.w, o.h);
           }
         } else {
-          // Flying dog with dog trail behind it
           for (let t = o.trail.length - 1; t >= 1; t--) {
             const pt = o.trail[t];
             gameCtx.save();
@@ -1416,30 +1630,33 @@
           }
           if (dogSprite.complete && dogSprite.naturalWidth > 0) {
             gameCtx.drawImage(dogSprite, o.x, o.y, o.w, o.h);
-          } else {
-            gameCtx.fillStyle = "#535353";
-            gameCtx.fillRect(o.x, o.y, o.w, o.h);
           }
         }
       }
 
-      // Player dog
       const curH = dino.ducking && dino.grounded ? 28 : dino.h;
       const drawW = dino.ducking && dino.grounded ? dino.w + 10 : dino.w;
       if (dogSprite.complete && dogSprite.naturalWidth > 0) {
+        gameCtx.save();
+        if (dino.immunityTimer > 0) {
+          gameCtx.globalAlpha = 0.65;
+        }
         gameCtx.drawImage(dogSprite, dino.x, dino.y, drawW, curH);
-      } else {
-        gameCtx.fillStyle = "#222222";
-        gameCtx.fillRect(dino.x, dino.y, drawW, curH);
+        gameCtx.restore();
       }
 
-      // Score readout (Chrome Dino style)
       gameCtx.fillStyle = "#535353";
       gameCtx.font = "bold 22px monospace";
       gameCtx.textAlign = "right";
       const scoreStr = String(Math.floor(dino.score)).padStart(5, "0");
       const hiStr = String(Math.floor(dino.highScore)).padStart(5, "0");
       gameCtx.fillText(`HI ${hiStr}  ${scoreStr}`, W - 96, 40);
+
+      if (dino.immunityTimer > 0) {
+        gameCtx.textAlign = "left";
+        gameCtx.font = "bold 18px OpenDyslexic, sans-serif";
+        gameCtx.fillText(`SAFE ${Math.ceil(dino.immunityTimer)}s`, 20, 40);
+      }
 
       if (gameMode === "dino_gameover") {
         gameCtx.fillStyle = "#535353";
@@ -1448,15 +1665,315 @@
         gameCtx.fillText("GAME OVER", W / 2, H * 0.4);
         gameCtx.font = "20px OpenDyslexic, sans-serif";
         gameCtx.fillText("Tap or press Space to restart", W / 2, H * 0.4 + 38);
-      } else if (gameMode === "score2000") {
+      }
+    }
+
+    function updateClimb(dt) {
+      const W = gameCanvas.width;
+      const H = gameCanvas.height;
+
+      let moveX = joyVector.x;
+      let moveY = joyVector.y;
+
+      if (keysDown.has("KeyA") || keysDown.has("ArrowLeft")) moveX -= 1;
+      if (keysDown.has("KeyD") || keysDown.has("ArrowRight")) moveX += 1;
+      if (keysDown.has("KeyW") || keysDown.has("ArrowUp")) moveY -= 1;
+      if (keysDown.has("KeyS") || keysDown.has("ArrowDown")) moveY += 1;
+
+      const mag = Math.hypot(moveX, moveY);
+      if (mag > 1) {
+        moveX /= mag;
+        moveY /= mag;
+      }
+
+      const boosting = keysDown.has("KeyZ") || keysDown.has("ShiftLeft") || keysDown.has("ShiftRight") || boostHeld;
+
+      // Wind slows down climbing speed (no sideways push)
+      climb.gustTimer -= dt;
+      if (climb.gustTimer <= 0) {
+        climb.gustActiveTimer = 2.0;
+        climb.gustTimer = 4.2 + Math.random() * 2.5;
+      }
+      let windSlowFactor = 1;
+      if (climb.gustActiveTimer > 0) {
+        climb.gustActiveTimer -= dt;
+        windSlowFactor = 0.45;
+      }
+
+      const prevX = climb.x;
+      const prevAlt = climb.altitude;
+
+      const horizSpeed = boosting ? 280 : 205;
+      climb.x += moveX * horizSpeed * dt;
+      climb.x = Math.max(climb.wallLeft + 6, Math.min(climb.wallLeft + climb.wallWidth - climb.w - 6, climb.x));
+
+      if (moveX < -0.15) climb.facing = -1;
+      else if (moveX > 0.15) climb.facing = 1;
+
+      const climbingUp = moveY < -0.12;
+      const climbingDown = moveY > 0.12;
+
+      if (climbingUp || boosting) {
+        const climbRate = (boosting ? 320 : 165) * windSlowFactor;
+        climb.altitude = Math.min(climb.goalAltitude, climb.altitude + climbRate * dt);
+      } else if (climbingDown) {
+        climb.altitude = Math.max(0, climb.altitude - 150 * dt);
+      }
+
+      // Simple wall-in-wall obstacle collision (blocks movement without stamina)
+      for (const b of climb.wallBlocks) {
+        const bx = climb.wallLeft + b.relX;
+        const overlapsX = climb.x + climb.w - 6 > bx && climb.x + 6 < bx + b.w;
+        const overlapsAlt = Math.abs(climb.altitude - b.alt) < 26;
+        if (overlapsX && overlapsAlt) {
+          climb.x = prevX;
+          climb.altitude = prevAlt;
+          break;
+        }
+      }
+
+      // Alternate assetClimb1 / assetClimb2 while climbing/moving
+      const moving = Math.hypot(moveX, moveY) > 0.12 || boosting;
+      if (moving) {
+        climb.animTimer += dt * (boosting ? 16 : 9);
+        if (climb.animTimer >= 1) {
+          climb.animTimer = 0;
+          climb.frameIndex = climb.frameIndex === 0 ? 1 : 0;
+        }
+      } else {
+        climb.frameIndex = 0;
+      }
+
+      if (boosting) {
+        climb.boostTrail.unshift({
+          x: climb.x,
+          altitude: climb.altitude,
+          frame: climb.frameIndex,
+          alpha: 0.65
+        });
+        if (climb.boostTrail.length > 6) climb.boostTrail.pop();
+      }
+      for (let i = climb.boostTrail.length - 1; i >= 0; i--) {
+        climb.boostTrail[i].alpha -= dt * 2.6;
+        if (climb.boostTrail[i].alpha <= 0) climb.boostTrail.splice(i, 1);
+      }
+
+      // Falling dogs that knock the player down
+      climb.fallSpawnTimer -= dt;
+      if (climb.fallSpawnTimer <= 0) {
+        const fx = climb.wallLeft + 14 + Math.random() * Math.max(20, climb.wallWidth - 58);
+        climb.fallingDogs.push({
+          x: fx,
+          altitude: climb.altitude + H * 0.65,
+          vy: 290 + Math.random() * 110,
+          w: 44,
+          h: 44
+        });
+        climb.fallSpawnTimer = 1.15 + Math.random() * 0.9;
+      }
+
+      for (let i = climb.fallingDogs.length - 1; i >= 0; i--) {
+        const fd = climb.fallingDogs[i];
+        fd.altitude -= fd.vy * dt;
+        const hitX = climb.x + climb.w - 8 > fd.x && climb.x + 8 < fd.x + fd.w;
+        const hitAlt = Math.abs(climb.altitude - fd.altitude) < 34;
+        if (hitX && hitAlt) {
+          climb.altitude = Math.max(0, climb.altitude - 220);
+          climb.fallingDogs.splice(i, 1);
+          continue;
+        }
+        if (fd.altitude < climb.altitude - H * 0.7) {
+          climb.fallingDogs.splice(i, 1);
+        }
+      }
+
+      // Dogs flying horizontally across the screen
+      climb.flySpawnTimer -= dt;
+      if (climb.flySpawnTimer <= 0) {
+        const fromLeft = Math.random() < 0.5;
+        climb.flyingDogs.push({
+          x: fromLeft ? -50 : W + 50,
+          vx: fromLeft ? 280 + Math.random() * 120 : -(280 + Math.random() * 120),
+          altitude: climb.altitude - 120 + Math.random() * 340,
+          w: 48,
+          h: 36
+        });
+        climb.flySpawnTimer = 1.7 + Math.random() * 1.1;
+      }
+
+      for (let i = climb.flyingDogs.length - 1; i >= 0; i--) {
+        const hd = climb.flyingDogs[i];
+        hd.x += hd.vx * dt;
+        const hitX = climb.x + climb.w - 8 > hd.x && climb.x + 8 < hd.x + hd.w;
+        const hitAlt = Math.abs(climb.altitude - hd.altitude) < 30;
+        if (hitX && hitAlt) {
+          climb.altitude = Math.max(0, climb.altitude - 150);
+          climb.flyingDogs.splice(i, 1);
+          continue;
+        }
+        if (hd.x < -100 || hd.x > W + 100) {
+          climb.flyingDogs.splice(i, 1);
+        }
+      }
+
+      // Record movement history & spawn blue mimic dog around halfway (1800m)
+      climb.history.push({ x: climb.x, altitude: climb.altitude, facing: climb.facing });
+      if (climb.history.length > 90) climb.history.shift();
+
+      if (climb.altitude >= climb.goalAltitude * 0.5) {
+        climb.mimicActive = true;
+      }
+
+      if (climb.mimicActive) {
+        const sample = climb.history[0] || { x: climb.x, altitude: climb.altitude, facing: climb.facing };
+        const centerOffset = (climb.wallLeft + climb.wallWidth * 0.5) - sample.x;
+        climb.mimicX = (climb.wallLeft + climb.wallWidth * 0.5) + centerOffset - climb.w * 0.5;
+        climb.mimicAltitude = sample.altitude;
+        climb.mimicFacing = -sample.facing;
+
+        const touchX = Math.abs(climb.x - climb.mimicX) < climb.w * 0.72;
+        const touchAlt = Math.abs(climb.altitude - climb.mimicAltitude) < climb.h * 0.72;
+        if (touchX && touchAlt) {
+          // Restart from halfway through the Dino game (500 score) with 10s spawn immunity
+          startDinoDog(500, 10);
+          return;
+        }
+      }
+
+      if (climb.altitude >= climb.goalAltitude) {
+        gameMode = "climb_cleared";
+        syncGameControlsVisibility();
+      }
+    }
+
+    function drawClimb() {
+      const W = gameCanvas.width;
+      const H = gameCanvas.height;
+
+      const grad = gameCtx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, "#141836");
+      grad.addColorStop(1, "#2d2859");
+      gameCtx.fillStyle = grad;
+      gameCtx.fillRect(0, 0, W, H);
+
+      // Climbing wall
+      gameCtx.fillStyle = "#3b3568";
+      gameCtx.fillRect(climb.wallLeft, 0, climb.wallWidth, H);
+      gameCtx.strokeStyle = "#8a7fd4";
+      gameCtx.lineWidth = 4;
+      gameCtx.strokeRect(climb.wallLeft, 0, climb.wallWidth, H);
+
+      // Simple walls inside the wall
+      for (const b of climb.wallBlocks) {
+        const dy = climb.y + (climb.altitude - b.alt) * 1.2;
+        if (dy > -60 && dy < H + 60) {
+          gameCtx.fillStyle = "#1d1938";
+          gameCtx.fillRect(climb.wallLeft + b.relX, dy - b.h / 2, b.w, b.h);
+          gameCtx.strokeStyle = "#9d92e8";
+          gameCtx.lineWidth = 2;
+          gameCtx.strokeRect(climb.wallLeft + b.relX, dy - b.h / 2, b.w, b.h);
+        }
+      }
+
+      // Falling dogs
+      for (const fd of climb.fallingDogs) {
+        const dy = climb.y + (climb.altitude - fd.altitude) * 1.2;
+        if (dy > -80 && dy < H + 80 && dogSprite.complete && dogSprite.naturalWidth > 0) {
+          gameCtx.save();
+          gameCtx.translate(fd.x + fd.w / 2, dy + fd.h / 2);
+          gameCtx.rotate(Math.PI);
+          gameCtx.drawImage(dogSprite, -fd.w / 2, -fd.h / 2, fd.w, fd.h);
+          gameCtx.restore();
+        }
+      }
+
+      // Flying dogs across the screen
+      for (const hd of climb.flyingDogs) {
+        const dy = climb.y + (climb.altitude - hd.altitude) * 1.2;
+        if (dy > -80 && dy < H + 80 && dogSprite.complete && dogSprite.naturalWidth > 0) {
+          gameCtx.save();
+          if (hd.vx < 0) {
+            gameCtx.translate(hd.x + hd.w, dy);
+            gameCtx.scale(-1, 1);
+            gameCtx.drawImage(dogSprite, 0, 0, hd.w, hd.h);
+          } else {
+            gameCtx.drawImage(dogSprite, hd.x, dy, hd.w, hd.h);
+          }
+          gameCtx.restore();
+        }
+      }
+
+      const activeSprite = climb.frameIndex === 0
+        ? (climbSprite1.complete && climbSprite1.naturalWidth > 0 ? climbSprite1 : dogSprite)
+        : (climbSprite2.complete && climbSprite2.naturalWidth > 0 ? climbSprite2 : dogSprite);
+
+      // Boost afterimages
+      for (const t of climb.boostTrail) {
+        const ty = climb.y + (climb.altitude - t.altitude) * 1.2 + 12;
+        if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+          gameCtx.save();
+          gameCtx.globalAlpha = Math.max(0, t.alpha);
+          gameCtx.drawImage(activeSprite, t.x, ty, climb.w, climb.h);
+          gameCtx.restore();
+        }
+      }
+
+      // Blue mimic dog
+      if (climb.mimicActive) {
+        const my = climb.y + (climb.altitude - climb.mimicAltitude) * 1.2;
+        if (my > -100 && my < H + 100) {
+          gameCtx.save();
+          if (climb.mimicFacing < 0) {
+            gameCtx.translate(climb.mimicX + climb.w, my);
+            gameCtx.scale(-1, 1);
+          } else {
+            gameCtx.translate(climb.mimicX, my);
+          }
+          if (blueClimbReady) {
+            gameCtx.drawImage(blueClimbCanvas, 0, 0, climb.w, climb.h);
+          } else if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+            gameCtx.drawImage(activeSprite, 0, 0, climb.w, climb.h);
+          }
+          gameCtx.restore();
+        }
+      }
+
+      // Player dog sprite
+      if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+        gameCtx.save();
+        if (climb.facing < 0) {
+          gameCtx.translate(climb.x + climb.w, climb.y);
+          gameCtx.scale(-1, 1);
+          gameCtx.drawImage(activeSprite, 0, 0, climb.w, climb.h);
+        } else {
+          gameCtx.drawImage(activeSprite, climb.x, climb.y, climb.w, climb.h);
+        }
+        gameCtx.restore();
+      }
+
+      // Altitude HUD
+      gameCtx.fillStyle = "#ffffff";
+      gameCtx.font = "bold 20px monospace";
+      gameCtx.textAlign = "left";
+      gameCtx.fillText(`${Math.floor(climb.altitude)}m / ${climb.goalAltitude}m`, 18, 36);
+
+      if (climb.gustActiveTimer > 0) {
+        gameCtx.textAlign = "center";
+        gameCtx.fillStyle = "#b8f2ff";
+        gameCtx.font = "bold 18px OpenDyslexic, sans-serif";
+        gameCtx.fillText("WIND — SLOWED", W / 2, 42);
+      }
+
+      if (gameMode === "climb_cleared") {
         gameCtx.fillStyle = "rgba(0, 0, 0, 0.72)";
         gameCtx.fillRect(0, 0, W, H);
-        gameCtx.fillStyle = "#ffffff";
+        gameCtx.fillStyle = "#ffe066";
         gameCtx.textAlign = "center";
-        gameCtx.font = "bold 42px OpenDyslexic, sans-serif";
-        gameCtx.fillText("SCORE: 2000", W / 2, H * 0.44);
+        gameCtx.font = "bold 40px OpenDyslexic, sans-serif";
+        gameCtx.fillText("SUMMIT REACHED!", W / 2, H * 0.44);
+        gameCtx.fillStyle = "#ffffff";
         gameCtx.font = "20px OpenDyslexic, sans-serif";
-        gameCtx.fillText("Tap or press Space to replay", W / 2, H * 0.44 + 42);
+        gameCtx.fillText("Tap or press Space to climb again", W / 2, H * 0.44 + 42);
       }
     }
 
@@ -1473,8 +1990,13 @@
       } else if (gameMode === "dino") {
         updateDino(dt);
         drawDino();
-      } else if (gameMode === "dino_gameover" || gameMode === "score2000") {
+      } else if (gameMode === "dino_gameover") {
         drawDino();
+      } else if (gameMode === "climb") {
+        updateClimb(dt);
+        drawClimb();
+      } else if (gameMode === "climb_cleared") {
+        drawClimb();
       }
 
       gameRafId = requestAnimationFrame(gameLoop);
